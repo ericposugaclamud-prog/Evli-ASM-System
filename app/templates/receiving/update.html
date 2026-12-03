@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, lopts %}{% block title %}Update {{ a.asset_id }} - {% endblock %}{% block body %}
+<div class="head"><div><h1>Update {{ a.asset_id }}</h1><p>{{ a.name }}. Set its status and condition and assign a room or location. Purchase details (cost, supplier) are changed on the purchase.</p></div></div>
+<form method="post" class="card" style="max-width:720px">{{ csrf() }}<div class="form">
+<div class="field"><label for="status">Status</label><select id="status" name="status">{% for s in statuses %}<option {{ 'selected' if a.status==s }}>{{ s }}</option>{% endfor %}</select></div>
+<div class="field"><label for="condition">Condition</label><select id="condition" name="condition">{% for c in conditions %}<option {{ 'selected' if a.condition==c }}>{{ c }}</option>{% endfor %}</select></div>
+<div class="field"><label for="room_id">Assign to a room</label><select id="room_id" name="room_id"><option value="">{{ 'Keep current room' if a.room_id else 'No room yet' }}</option>{% for rm in rooms %}{% if not rm.department_id or rm.department_id==a.department_id %}{% if rm.id!=a.room_id %}<option value="{{ rm.id }}">{{ rm.floor }} / {{ rm.room_no }}</option>{% endif %}{% endif %}{% endfor %}</select></div>
+<div class="field"><label for="location_id">...or assign a location</label><select id="location_id" name="location_id"><option value="">Keep current</option>{% for l in m.locations %}<option value="{{ l.id }}">{{ l.label }}</option>{% endfor %}</select></div>
+{% if is_computer %}<div class="field full"><b>Computer specifications</b> <span class="small muted">(model: {{ a.model or 'not recorded' }})</span></div>
+<div class="field"><label for="os_version">OS version</label><input id="os_version" name="os_version" value="{{ a.os_version|nz }}" maxlength="120"></div>
+<div class="field"><label for="cpu">CPU</label><input id="cpu" name="cpu" value="{{ a.cpu|nz }}" maxlength="120"></div>
+<div class="field"><label for="ram">RAM</label><input id="ram" name="ram" value="{{ a.ram|nz }}" maxlength="120" placeholder="e.g. 16 GB"></div>
+<div class="field"><label for="rom">ROM (storage size)</label><input id="rom" name="rom" value="{{ a.rom|nz }}" maxlength="120" placeholder="e.g. 512 GB"></div>
+<div class="field"><label for="rom_type">ROM type</label><select id="rom_type" name="rom_type">{{ lopts(rom_types, a.rom_type, 'Select…') }}</select></div>{% endif %}
+<div class="field full"><label for="remarks">Remarks</label><input id="remarks" name="remarks" maxlength="500"></div></div>
+<div class="actions"><button class="btn">Save</button><a class="btn alt" href="{{ url_for('assets.detail', key=a.asset_id) }}">Cancel</a></div></form>{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, badge, pager, opts %}{% block title %}New equipment - {% endblock %}{% block body %}
+{% set qq = qs %}
+<div class="head"><div><h1>New equipment</h1><p>Equipment recorded through purchases{% if not all_depts %} for your department{% endif %}. {% if can_edit %}Set each item's status and condition, then assign a room or a location - items leave <b>Awaiting placement</b> once they have one.{% else %}Follow what happened to the items after they were bought.{% endif %}</p></div>
+<div class="actions noprint">{% if can('export') %}<a class="btn alt" href="{{ url_with('receiving.export', qq, fmt='xlsx') }}">Export Excel</a><a class="btn alt" href="{{ url_with('receiving.export', qq, fmt='csv') }}">CSV</a>{% endif %}
+{% if can('purchase') %}<a class="btn" href="{{ url_for('purchases.new') }}">Record Item</a>{% endif %}</div></div>
+<div class="stats">
+<a class="stat {{ 'warn' if counts.waiting }}" href="{{ url_for('receiving.index', **dict(qq, tab='waiting')) }}"><b>{{ counts.waiting }}</b><span>Awaiting placement</span></a>
+<a class="stat ok" href="{{ url_for('receiving.index', **dict(qq, tab='placed')) }}"><b>{{ counts.placed }}</b><span>Placed in a room / location</span></a>
+<a class="stat" href="{{ url_for('receiving.index', **dict(qq, tab='all')) }}"><b>{{ counts.all }}</b><span>All recorded{% if not ctx.dated %} (last {{ ctx.period }} days + recently received){% endif %}</span></a>
+<div class="stat"><b>{{ value|money }}</b><span>Value of this list (PHP)</span></div></div>
+<div class="tabs" role="tablist" aria-label="New equipment views">{% for key,label in (('waiting','Awaiting placement'),('placed','Placed'),('all','All recorded')) %}<a role="tab" aria-selected="{{ 'true' if tab==key else 'false' }}" class="{{ 'on' if tab==key }}" href="{{ url_for('receiving.index', **dict(qq, tab=key)) }}">{{ label }} <span class="badge">{{ counts[key] }}</span></a>{% endfor %}</div>
+<form method="get" class="card noprint"><input type="hidden" name="tab" value="{{ tab }}"><div class="filters">
+<div class="field" style="grid-column:span 2"><label for="q">Search</label><input id="q" name="q" value="{{ args.get('q','') }}" placeholder="Inventory no., name, brand, model, serial"></div>
+{% if all_depts %}<div class="field"><label for="department_id">Department</label><select id="department_id" name="department_id">{{ opts(depts, args.get('department_id',''), blank='All') }}</select></div>{% endif %}
+<div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id">{{ opts(cats, args.get('category_id',''), blank='All') }}</select></div>
+<div class="field"><label for="purchase">Purchase no.</label><input id="purchase" name="purchase" value="{{ args.get('purchase','') }}" placeholder="PUR-2026-"></div>
+<div class="field"><label for="date_from">Recorded from</label><input id="date_from" type="date" name="date_from" value="{{ args.get('date_from','') }}"></div>
+<div class="field"><label for="date_to">Recorded to</label><input id="date_to" type="date" name="date_to" value="{{ args.get('date_to','') }}"></div>
+<div class="field"><label for="period">Recent means</label><select id="period" name="period">{% for v in ['30','90','365'] %}<option value="{{ v }}" {{ 'selected' if ctx.period==v }}>Last {{ v }} days</option>{% endfor %}</select></div>
+<div class="field actions"><button class="btn">Apply</button><a class="btn alt" href="{{ url_for('receiving.index', tab=tab) }}">Reset</a></div></div></form>
+
+{% if not rows %}<div class="card empty">{% if tab=='waiting' %}Nothing is waiting for a room or location. {% if counts.all %}<a href="{{ url_for('receiving.index', tab='all') }}">Show all recorded equipment</a>.{% endif %}{% else %}No equipment matches. {% if can('purchase') %}<a href="{{ url_for('purchases.new') }}">Record an item</a> to add equipment.{% endif %}{% endif %}</div>
+{% else %}
+{% set editing = can_edit and tab=='waiting' %}
+<form method="post" action="{{ url_for('receiving.save') }}" id="recvForm">{% if editing %}{{ csrf() }}<input type="hidden" name="back" value="{{ back }}">
+<div class="card noprint bulkbar" id="bulkBar"><b>Apply to the ticked rows:</b>
+<label class="inl">Status <select id="bStatus"><option value="">-</option>{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></label>
+<label class="inl">Condition <select id="bCond"><option value="">-</option>{% for c in conditions %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label class="inl">Room <select id="bRoom"><option value="">-</option>{% for rm in rooms %}<option value="{{ rm.id }}" data-dept="{{ rm.department_id or '' }}">{{ rm.label }}</option>{% endfor %}</select></label>
+<label class="inl">or Location <select id="bLoc"><option value="">-</option>{% for l in m.locations %}<option value="{{ l.id }}">{{ l.label }}</option>{% endfor %}</select></label>
+<button type="button" class="btn alt sm" id="bApply">Fill ticked rows</button><span class="small muted" id="bMsg" role="status"></span></div>{% endif %}
+<div class="tablewrap"><table class="recv"><caption class="sr">New equipment</caption><thead><tr>{% if editing %}<th scope="col"><input type="checkbox" id="selAll" aria-label="Tick all rows on this page"></th>{% endif %}<th scope="col">Inventory no.</th><th scope="col">Equipment</th><th scope="col">Department</th><th scope="col">Purchase</th><th scope="col">Recorded</th><th scope="col" class="num">Cost</th><th scope="col">Status{% if not editing %} / condition{% endif %}</th>{% if editing %}<th scope="col">Condition</th>{% endif %}<th scope="col">Room / location</th></tr></thead><tbody>
+{% for r in rows %}{% set ed = editing and editable[r.id] %}<tr>{% if editing %}<td>{% if ed %}<input type="checkbox" class="rowSel" value="{{ r.asset_id }}" aria-label="Tick {{ r.asset_id }}"><input type="hidden" name="ids" value="{{ r.id }}">{% endif %}</td>{% endif %}
+<th scope="row" class="nowrap"><a href="{{ url_for('assets.detail', key=r.asset_id) }}">{{ r.asset_id }}</a></th>
+<td>{{ r.name }}<br><span class="small muted">{{ r.category|nz }}{% if r.brand or r.model %} &middot; {{ r.brand|nz }} {{ r.model|nz }}{% endif %}{% if r.serial_no %} &middot; S/N {{ r.serial_no }}{% endif %}</span></td>
+<td class="small">{{ r.department|nz }}</td>
+<td class="small nowrap">{% if r.pid and can('purchase_view') %}<a href="{{ url_for('purchases.detail', pid=r.pid) }}">{{ r.purchase_no }}</a>{% else %}{{ r.purchase_no|nz }}{% endif %}{% if r.supplier %}<br><span class="muted">{{ r.supplier }}</span>{% endif %}</td>
+<td class="small nowrap">{{ (r.created_at or '')[:10] }}<br><span class="muted">{{ r.created_by }}</span></td><td class="num">{{ r.cost|money }}</td>
+{% if ed %}<td><select name="status_{{ r.id }}" class="fStatus" aria-label="Status of {{ r.asset_id }}">{% for s in statuses %}<option {{ 'selected' if r.status==s }}>{{ s }}</option>{% endfor %}</select></td>
+<td><select name="condition_{{ r.id }}" class="fCond" aria-label="Condition of {{ r.asset_id }}">{% for c in conditions %}<option {{ 'selected' if r.condition==c }}>{{ c }}</option>{% endfor %}</select></td>
+<td><select name="room_{{ r.id }}" class="fRoom" aria-label="Room for {{ r.asset_id }}"><option value="">No room</option>{% for rm in rooms %}{% if not rm.department_id or rm.department_id==r.department_id %}<option value="{{ rm.id }}">{{ rm.label }}</option>{% endif %}{% endfor %}</select><br>
+<select name="location_{{ r.id }}" class="fLoc" aria-label="Location for {{ r.asset_id }}"><option value="">or a location</option>{% for l in m.locations %}<option value="{{ l.id }}">{{ l.label }}</option>{% endfor %}</select></td>
+{% else %}<td>{{ badge(r.status) }}<br><span class="small muted">{{ r.condition }}</span></td>
+<td class="small">{% if r.room_no %}Room {{ r.room_no }} <span class="muted">(floor {{ r.floor }})</span>{% elif r.location_label %}{{ r.location_label }}{% elif r.purchase_no and r.status not in ['Retired','Disposed','Lost'] %}<span class="badge b-warn">Awaiting placement</span>{% else %}-{% endif %}
+{% if can_edit and editable[r.id] and not editing %}<br><a class="small" href="{{ url_for('receiving.update', key=r.asset_id) }}">Update</a>{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% if editing %}<div class="actions noprint" style="margin-top:.8rem"><button class="btn">Save updates</button>{% if can('tags') %}<button type="button" class="btn alt" id="tagBtn">Print tags for ticked rows</button>{% endif %}<span class="small muted">Rows you leave unchanged are skipped.</span></div>{% endif %}</form>
+{{ pager(page,pages,'receiving.index',qs) }}<p class="small muted">Showing {{ rows|length }} of {{ total }}{% if pages>1 %} (page {{ page }} of {{ pages }}){% endif %}.</p>{% endif %}{% endblock %}
+{% block scripts %}{% if can_edit and tab=='waiting' %}<script nonce="{{ csp_nonce }}">(function(){var f=document.getElementById('recvForm');if(!f)return;
+function ticked(){return Array.prototype.slice.call(f.querySelectorAll('.rowSel:checked'));}
+var all=document.getElementById('selAll');if(all)all.addEventListener('change',function(){f.querySelectorAll('.rowSel').forEach(function(c){c.checked=all.checked;});});
+function setSel(row,cls,val){var s=row.querySelector(cls);if(!s||!val)return false;var ok=Array.prototype.some.call(s.options,function(o){return o.value===val||o.text===val;});if(!ok)return false;for(var i=0;i<s.options.length;i++){if(s.options[i].value===val||s.options[i].text===val){s.selectedIndex=i;break;}}return true;}
+var ap=document.getElementById('bApply');if(ap)ap.addEventListener('click',function(){var rows=ticked(),msg=document.getElementById('bMsg');
+  if(!rows.length){msg.textContent='Tick at least one row first.';return;}
+  var st=document.getElementById('bStatus').value,cd=document.getElementById('bCond').value,rm=document.getElementById('bRoom').value,lc=document.getElementById('bLoc').value,skipped=0;
+  if(rm&&lc){msg.textContent='Choose either a room or a location, not both.';return;}
+  rows.forEach(function(c){var tr=c.closest('tr');setSel(tr,'.fStatus',st);setSel(tr,'.fCond',cd);
+    if(rm){if(setSel(tr,'.fRoom',rm)){var l=tr.querySelector('.fLoc');if(l)l.selectedIndex=0;}else skipped++;}
+    if(lc){setSel(tr,'.fLoc',lc);var r=tr.querySelector('.fRoom');if(r)r.selectedIndex=0;}});
+  msg.textContent=rows.length+' row(s) filled'+(skipped?'; '+skipped+' could not take that room (it belongs to another department)':'')+'. Now press Save updates.';});
+var tb=document.getElementById('tagBtn');if(tb)tb.addEventListener('click',function(){var ids=ticked().map(function(c){return c.value;});if(!ids.length){document.getElementById('bMsg').textContent='Tick at least one row first.';return;}
+  window.open('/tags/export?fmt=preview&ids='+encodeURIComponent(ids.join(',')),'_blank');});})();</script>{% endif %}{% endblock %}

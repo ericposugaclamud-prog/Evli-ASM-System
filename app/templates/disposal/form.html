@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_macros.html' import lopts, csrf %}{% block title %}Disposal request - {% endblock %}{% block body %}
+<div class="head"><div><h1>{{ 'Revise disposal request ' ~ req.request_no if req else 'New disposal request' }}</h1><p>Submitting a request does not change the asset. An authorised approver must approve it first.</p></div></div>
+{% if not asset %}
+<form method="get" class="card" style="max-width:640px"><div class="field"><label for="asset">Asset</label><input id="asset" name="asset" list="assetlist" placeholder="Asset ID or scan the tag" autocomplete="off" required><datalist id="assetlist">{% for c in choices %}<option value="{{ c.asset_id }}">{{ c.asset_id }} - {{ c.name }} ({{ c.condition }})</option>{% endfor %}</datalist></div><button class="btn">Continue</button></form>
+{% else %}
+<section class="card"><h2>{{ asset.asset_id }} - {{ asset.name }}</h2><p class="small">Condition <b>{{ asset.condition }}</b> &middot; Status {{ asset.status }} &middot; {{ asset.location|nz }} &middot; {{ asset.accountable|nz }}</p></section>
+<form method="post" enctype="multipart/form-data" class="card">{{ csrf() }}<input type="hidden" name="asset" value="{{ asset.asset_id }}"><div class="form">
+{% set v = req or {} %}
+<div class="field"><label class="req" for="reason">Disposal reason</label><select id="reason" name="reason" required>{{ lopts(reasons, request.form.get('reason', v.reason or ''), 'Select…') }}</select></div>
+<div class="field"><label class="req" for="method">Disposal method</label><select id="method" name="method" required>{{ lopts(methods, request.form.get('method', v.method or ''), 'Select…') }}</select></div>
+<div class="field"><label for="est_value">Estimated residual value (PHP)</label><input id="est_value" name="est_value" inputmode="decimal" value="{{ request.form.get('est_value', v.est_value if v.est_value is not none else '') }}"></div>
+<div class="field"><label for="inspection_id">Inspection reference</label><select id="inspection_id" name="inspection_id"><option value="">None</option>{% for i in insps %}<option value="{{ i.id }}" {{ 'selected' if (request.form.get('inspection_id', v.inspection_id or insps[0].id if insps else ''))|string==i.id|string }}>{{ i.report_no }} - {{ i.inspection_date }} ({{ i.condition }})</option>{% endfor %}</select></div>
+<div class="field full"><label for="damage_description">Damage / condition description</label><textarea id="damage_description" name="damage_description">{{ request.form.get('damage_description', v.damage_description or '') }}</textarea></div>
+<div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" name="remarks">{{ request.form.get('remarks', v.remarks or '') }}</textarea></div>
+<div class="field full"><label for="files">Supporting photographs and documents</label><input id="files" type="file" name="files" multiple><small>Images, PDF or Office files, up to 10 MB each.</small></div>
+<div class="field full"><label><input type="checkbox" name="verified" value="1" required> I have verified the inspection findings and the supporting evidence.</label></div></div>
+<div class="actions"><button class="btn">{{ 'Resubmit for approval' if req else 'Submit for approval' }}</button><a class="btn alt" href="{{ url_for('disposal.index') }}">Cancel</a></div></form>{% endif %}{% endblock %}

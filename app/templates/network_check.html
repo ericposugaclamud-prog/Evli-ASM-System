@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% block title %}Property coverage test - {% endblock %}{% block body %}
+<div class="head"><div><h1>Property coverage test</h1><p>Open this page on a phone, stand where a tag is, and press <b>Test here</b>. It shows whether a tag scanned from that spot would open the system.</p></div></div>
+<div id="netcheck" data-qr="{{ base }}" data-port="{{ port }}">
+<section class="card"><h2>This phone</h2><dl class="kv">
+<dt>Reached the system at</dt><dd id="nc-origin">...</dd>
+<dt>Tags open at</dt><dd><b>{{ base }}</b> <span class="small muted">({{ 'server IP address' if mode == 'ip' else 'automatic' }})</span></dd>
+<dt>Camera scanner</dt><dd id="nc-cam">...</dd></dl></section>
+<section class="card"><h2>Test this spot</h2>
+<div class="form"><div class="field"><label for="nc-label">Where are you? (e.g. 3F corridor, Pool, Basement)</label><input id="nc-label" maxlength="60" autocomplete="off"></div></div>
+<div class="actions"><button type="button" class="btn" id="nc-run">Test here</button><button type="button" class="btn alt" id="nc-copy">Copy results</button></div>
+<p id="nc-now" class="small" role="status" aria-live="polite"></p>
+<div class="tablewrap"><table><thead><tr><th>Spot</th><th>System reachable</th><th>Speed</th><th>Tag address opens</th></tr></thead><tbody id="nc-rows"></tbody></table></div>
+<p class="small muted">Green everywhere = tags scan from there. A red spot means weak Wi-Fi or a different network (guest / mobile data) in that area. Phones must be on the property Wi-Fi: a phone on mobile data cannot reach a private address.</p></section></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Room - {% endblock %}{% block body %}
+<div class="tabs">{% for k,sp in masters.items() %}<a href="{{ url_for('admin.masters', kind=k) }}">{{ sp.title }}</a>{% endfor %}<a class="on" href="{{ url_for('rooms.master') }}" aria-current="page">Room Master</a></div>
+<div class="head"><div><h1>{{ 'Add room' if new else 'Edit room ' ~ r.room_no }}</h1></div></div>
+{% set v = r or {} %}<form method="post" class="card" style="max-width:720px">{{ csrf() }}<div class="form">
+<div class="field"><label class="req" for="room_no">Room number</label><input id="room_no" name="room_no" value="{{ v.room_no or '' }}" required maxlength="20"></div>
+<div class="field"><label class="req" for="floor">Floor</label><input id="floor" name="floor" value="{{ v.floor or '' }}" required maxlength="20" placeholder="12, G, B1"></div>
+<div class="field"><label for="building">Building / wing</label><input id="building" name="building" value="{{ v.building or '' }}"></div>
+<div class="field"><label for="room_type_id">Room type</label><select id="room_type_id" name="room_type_id"><option value="">-</option>{% for t in L.types %}<option value="{{ t.id }}" {{ 'selected' if v.room_type_id|string==t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="status_id">Room status</label><select id="status_id" name="status_id"><option value="">-</option>{% for t in L.statuses %}<option value="{{ t.id }}" {{ 'selected' if v.status_id|string==t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="department_id">Responsible department</label><select id="department_id" name="department_id"><option value="">-</option>{% for t in L.depts %}<option value="{{ t.id }}" {{ 'selected' if v.department_id|string==t.id|string }}>{{ t.name }}</option>{% endfor %}</select><small>Equipment moved into this room takes this department.</small></div>
+<div class="field"><label for="location_id">Location</label><select id="location_id" name="location_id"><option value="">-</option>{% for t in L.locs %}<option value="{{ t.id }}" {{ 'selected' if v.location_id|string==t.id|string }}>{{ t.label }}</option>{% endfor %}</select></div>
+<div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" name="remarks">{{ v.remarks or '' }}</textarea></div></div>
+<div class="actions"><button class="btn">Save room</button><a class="btn alt" href="{{ url_for('rooms.master') }}">Cancel</a></div></form>{% endblock %}

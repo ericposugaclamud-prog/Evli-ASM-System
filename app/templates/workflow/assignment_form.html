@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, csrf %}{% block title %}New assignment - {% endblock %}{% block body %}
+<div class="head"><div><h1>Assign, reassign or return an asset</h1><p>The previous accountable person is kept in the history.</p></div></div>
+<form method="post" class="card">{{ csrf() }}<div class="form">{% include 'workflow/_pick.html' %}
+<div class="field"><label for="action">Action</label><select id="action" name="action"><option value="Assign">Assign to employee / department / location</option><option value="Reassign">Transfer accountability to someone else</option><option value="Return">Return asset (clears accountable person)</option></select></div>
+<div class="field"><label for="date">Date</label><input id="date" type="date" name="date" value="{{ today }}"></div>
+<div class="field"><label for="employee_id">Employee</label><select id="employee_id" name="employee_id">{{ opts(m.employees, '', label='full_name', blank='None') }}</select></div>
+<div class="field"><label for="department_id">Department</label><select id="department_id" name="department_id">{{ opts(m.departments, '', blank='Keep current') }}</select></div>
+<div class="field"><label for="location_id">Location</label><select id="location_id" name="location_id">{{ opts(m.locations, '', label='label', blank='Keep current') }}</select></div>
+<div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" name="remarks"></textarea></div></div>
+<div class="actions"><button class="btn">Record</button><a class="btn alt" href="{{ url_for('workflow.assignments') }}">Cancel</a></div></form>{% endblock %}

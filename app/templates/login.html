@@ -1,0 +1,10 @@
+{% from '_macros.html' import csrf %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in - {{ brand_name }}</title><link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% if font_css %}<style>{{ font_css|safe }}</style>{% endif %}{% if theme_css %}<style>{{ theme_css|safe }}</style>{% endif %}</head><body>
+<div class="login"><div class="art"><div class="lock"><img src="{{ url_for('static', filename='img/logo-light.svg') }}" alt="" width="64" height="67"><span><b>EVLI</b><small>{{ brand_name|replace('EVLI ', '', 1) }}</small></span></div><div><p class="tagline">Every asset, accounted for.</p>
+<p class="art-sub">Register, tag, inspect and track property across your organization.</p></div><small class="art-foot">{{ brand_name }} &middot; v{{ app_version }}</small></div>
+<main class="formside"><form method="post" novalidate><img class="lockup" src="{{ url_for('static', filename='img/logo-full.png') }}" alt="{{ brand_name }}"><h1>Sign in</h1><p class="muted">{{ org_name }}</p>{% if expired %}<div class="flash warn" role="alert">{% if expired=='idle' %}You were signed out because the page was inactive for a while.{% elif expired=='max' %}You were signed out because the maximum session length was reached.{% elif expired=='revoked' %}Your session was ended by you or an administrator.{% else %}Please sign in again.{% endif %}</div>{% endif %}
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for c,m in msgs %}<div class="flash {{ c }}" role="alert">{{ m }}</div>{% endfor %}{% endwith %}
+{{ csrf() }}<div class="field"><label for="u">Username</label><input id="u" name="username" autocomplete="username" autofocus required></div>
+<div class="field"><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required></div>
+<button class="btn btn-block">Sign in</button></form></main></div></body></html>

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Quick update {{ a.asset_id }} - {% endblock %}{% block body %}
+<div class="head"><div><h1>Quick update</h1><p>{{ a.asset_id }} · {{ a.name }}</p></div><a class="btn alt" href="{{ url_for('assets.detail',key=a.asset_id) }}">Cancel</a></div>
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:760px">{{ csrf() }}
+<div class="grid g2"><div class="field"><label for="condition">Condition</label><select id="condition" name="condition">{% for x in conditions %}<option value="{{ x }}" {{ 'selected' if a.condition==x }}>{{ x }}</option>{% endfor %}</select></div>
+<div class="field"><label for="status">Status</label><select id="status" name="status">{% for x in statuses %}<option value="{{ x }}" {{ 'selected' if a.status==x }}>{{ x }}</option>{% endfor %}</select></div></div>
+<div class="field"><label for="remarks">Remarks / issue details</label><textarea id="remarks" name="remarks" maxlength="1000">{{ a.remarks or '' }}</textarea></div>
+<div class="field"><label for="files">Attach photos or supporting files</label><input id="files" name="files" type="file" multiple accept="image/*,.pdf"><small class="muted">Upload limits and accepted formats follow the existing attachment rules.</small></div>
+<p class="small muted">This action updates only condition, status and remarks. It does not transfer the asset, change its department, employee, room or asset ID. All changes and attachments are audited.</p>
+<div class="actions"><button class="btn" data-confirm="Save this asset quick update?">Confirm update</button><a class="btn alt" href="{{ url_for('assets.detail',key=a.asset_id) }}">Cancel</a></div></form>{% endblock %}

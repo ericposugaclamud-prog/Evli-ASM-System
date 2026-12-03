@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, badge, pager %}{% block title %}Import preview - {% endblock %}{% block body %}
+<div class="head"><div><h1>Import preview - {{ b.batch_no }}</h1><p>{{ b.filename }} &middot; {{ b.total_rows }} rows</p></div></div>
+<div class="stats"><div class="stat ok"><b>{{ counts.get('Valid',0) }}</b><span>Ready to import</span></div><div class="stat bad"><b>{{ counts.get('Error',0) }}</b><span>With errors</span></div><div class="stat"><b>{{ counts.get('Skipped',0) }}</b><span>Skipped by you</span></div></div>
+{% if b.status=='Staged' %}<div class="card actions"><form method="post" action="{{ url_for('imports.confirm', bid=b.id) }}">{{ csrf() }}<button class="btn" {{ 'disabled' if not counts.get('Valid',0) }} data-confirm="Import {{ counts.get('Valid',0) }} valid asset(s)? Rows with errors will be rejected and listed in an error report.">Confirm import of {{ counts.get('Valid',0) }} valid row(s)</button></form>
+<form method="post" action="{{ url_for('imports.confirm', bid=b.id) }}">{{ csrf() }}<input type="hidden" name="strict" value="1"><button class="btn alt" data-confirm="Import everything only if EVERY row is valid. If any row has an error, nothing is imported.">All-or-nothing import</button></form>
+<form method="post" action="{{ url_for('imports.cancel', bid=b.id) }}" data-confirm="Cancel this import? Nothing will be saved.">{{ csrf() }}<button class="btn alt">Cancel import</button></form>
+<a class="btn alt" href="{{ url_for('imports.errors', bid=b.id, fmt='csv') }}">Error report (CSV)</a><a class="btn alt" href="{{ url_for('imports.errors', bid=b.id, fmt='xlsx') }}">Error report (Excel)</a>
+<a class="btn alt" href="{{ url_for('imports.preview', bid=b.id, show='' if show else 'errors') }}">{{ 'Show all rows' if show else 'Show only rows with errors' }}</a></div>{% endif %}
+{% for r in rows %}<section class="card" id="r{{ r.id }}"><h2>Row {{ r.row_no }} - {{ r.rec.name or '(no name)' }} {{ badge('Completed' if r.status in ['Valid','Imported'] else ('Cancelled' if r.status in ['Error','Rejected'] else r.status)) }} <span class="small">{{ r.status }}</span></h2>
+{% if r.errs %}<ul role="alert">{% for e in r.errs %}<li><b>Error:</b> {{ e }}</li>{% endfor %}</ul>{% endif %}
+{% if b.status=='Staged' and r.status in ['Valid','Error'] %}<details {{ 'open' if r.errs }}><summary>{{ 'Correct this row' if r.errs else 'Edit this row' }}</summary>
+<form method="post" action="{{ url_for('imports.fix_row', bid=b.id, rid=r.id, show=show) }}">{{ csrf() }}<div class="form">{% for k,h,req,t in columns %}<div class="field"><label for="f{{ r.id }}{{ k }}">{{ h }}</label><input id="f{{ r.id }}{{ k }}" name="{{ k }}" value="{{ r.rec[k] }}"></div>{% endfor %}</div>
+<div class="actions"><button class="btn">Save and re-check</button><button class="btn alt" name="skip" value="1">Skip this row</button></div></form></details>
+{% else %}<p class="small muted">{{ r.rec.category }} &middot; {{ r.rec.serial_no }} {{ r.asset_id or '' }}</p>{% endif %}</section>
+{% else %}<div class="empty">Nothing to show.</div>{% endfor %}
+{{ pager(page,pages,'imports.preview',dict(qs, bid=b.id)) }}{% endblock %}

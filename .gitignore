@@ -1,0 +1,19 @@
+.env*
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vercel/
+
+# Local data, keys and backups must never be committed
+/database/
+/backups/
+/uploads/
+/reports/
+/logs/
+secret.key
+mail.key
+*.db
+*.db-wal
+*.db-shm
+!/seed/evli.db

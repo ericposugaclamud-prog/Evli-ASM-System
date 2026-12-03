@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, csrf %}{% block title %}Master data - {% endblock %}{% block body %}
+<div class="head"><div><h1>Master data</h1><p>Categories, departments, locations, accountable persons and the Room Master. Entries in use can be deactivated, not deleted.</p></div></div>
+<div class="tabs">{% for k,sp in masters.items() %}<a class="{{ 'on' if k==kind }}" href="{{ url_for('admin.masters', kind=k) }}">{{ sp.title }}</a>{% endfor %}{% if can('rooms') %}<a href="{{ url_for('rooms.master') }}">Room Master</a>{% endif %}</div>
+<form method="post" action="{{ url_for('admin.masters_save', kind=kind) }}" class="card">{{ csrf() }}<h2>{{ 'Edit entry' if edit else 'Add entry' }}</h2>
+<input type="hidden" name="id" value="{{ edit.id if edit }}"><div class="form">
+{% for f,l in spec.fields %}<div class="field"><label for="{{f}}">{{ l }}</label><input id="{{f}}" name="{{f}}" value="{{ edit[f] if edit and edit[f] else '' }}"></div>{% endfor %}
+{% if kind=='employees' %}<div class="field"><label for="department_id">Department</label><select id="department_id" name="department_id">{{ opts(departments, edit.department_id if edit else '', blank='None') }}</select></div>{% endif %}</div>
+<div class="actions"><button class="btn">{{ 'Save changes' if edit else 'Add' }}</button>{% if edit %}<a class="btn alt" href="{{ url_for('admin.masters', kind=kind) }}">Cancel</a>{% endif %}</div></form>
+<div class="tablewrap"><table><thead><tr><th>{{ 'Name' if kind!='locations' else 'Location' }}</th>{% if kind=='employees' %}<th>Department</th>{% endif %}<th>In use</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{% if kind=='locations' %}{{ r.label }}{% elif kind=='employees' %}{{ r.full_name }} <span class="muted small">{{ r.employee_no|nz }} {{ r.position|nz }}</span>{% else %}{{ r.name }}{% endif %}</td>{% if kind=='employees' %}<td>{{ r.department|nz }}</td>{% endif %}<td>{{ r.used }}</td>
+<td>{{ 'active' if r.active else 'inactive' }}</td><td class="actions"><a class="btn alt sm" href="{{ url_for('admin.masters', kind=kind, edit=r.id) }}">Edit</a>{% if kind=='departments' and can('inspect') %}<a class="btn alt sm" href="{{ url_for('rooms.department_qr_verify', did=r.id) }}">QR verify</a>{% endif %}
+<form method="post" action="{{ url_for('admin.masters_toggle', kind=kind, rid=r.id) }}">{{ csrf() }}<button class="btn alt sm">{{ 'Deactivate' if r.active else 'Activate' }}</button></form>
+{% if not r.used %}<form method="post" action="{{ url_for('admin.masters_delete', kind=kind, rid=r.id) }}" data-confirm="Delete this entry permanently?">{{ csrf() }}<button class="btn danger sm">Delete</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Nothing here yet. Add the first entry above.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, badge %}{% block title %}Bulk import - {% endblock %}{% block body %}
+<div class="head"><div><h1>Bulk asset import</h1><p>Register many assets at once from Excel or CSV. Each row is one asset and receives an automatic inventory number. Nothing is saved until you review the preview and confirm.</p></div><div class="actions">{% if can('import') %}<a class="btn alt" href="{{ url_for('imports.masterlist') }}">PBSR masterlist (Excel)</a>{% endif %}<a class="btn alt" href="{{ url_for('imports.attachments') }}">Bulk photos and documents</a></div></div>
+
+{% if not direct %}<div class="card notice" role="status"><b>New equipment now comes from purchases.</b> {% if can('purchase') %}Record newly bought items with <a href="{{ url_for('purchases.import_index') }}">Bulk import purchases</a>.{% else %}Ask the Purchasing Officer to record or import the purchase.{% endif %} Equipment the property already owns can still be loaded below as existing items.</div>{% endif %}
+<ol class="card">
+<li><a href="{{ url_for('imports.template') }}">Download the asset import template (.xlsx)</a> and fill it in: one row per item, delete the example row.</li>
+<li>Upload the completed file below. This loads equipment the property <b>already owns</b> (an opening load): it is not treated as a purchase and no purchase record is created.</li>
+<li>Review the preview, correct or skip any rows with errors, then confirm.</li>
+<li>Importing <b>newly purchased</b> items? Use the purchase template instead (see the card after the upload).</li>
+</ol>
+
+<div class="dash-duo import-duo">
+<form method="post" action="{{ url_for('imports.upload') }}" enctype="multipart/form-data" class="card">{{ csrf() }}<input type="hidden" name="source" value="existing">
+<h2>Existing property items</h2>
+<p class="small">Equipment already in the property: computers, phones, printers, network and kitchen equipment and so on. {% if not direct %}Allowed even though new equipment normally comes from purchases, because these items are not new purchases.{% endif %}</p>
+<div class="field"><label for="file">Completed file (.xlsx or .csv, up to 8 MB / 5,000 rows)</label><input id="file" type="file" name="file" accept=".xlsx,.csv" required></div>
+<div class="actions"><button class="btn">Upload and preview</button><a class="btn alt" href="{{ url_for('imports.template') }}">Download template</a></div></form>
+
+<section class="card"><h2>Newly purchased items</h2>
+<p class="small">Items you have just bought are recorded through Purchases, so the PO number, invoice, supplier and receiving stay with each item. Every unit becomes an asset with an automatic inventory number.</p>
+{% if can('purchase') %}<div class="actions"><a class="btn" href="{{ url_for('purchases.import_index') }}">Bulk import purchases</a><a class="btn alt" href="{{ url_for('purchases.import_template') }}">Download purchase template</a></div>
+{% else %}<p class="small">Ask the Purchasing Officer to record or import the purchase.</p>{% endif %}
+{% if direct %}<p class="small">Direct entry is also on, so the asset template on the left works for new items as well.</p>{% endif %}</section>
+</div>
+
+<section class="card"><h2>Columns</h2><div class="tablewrap"><table><caption class="sr">Import columns</caption><thead><tr><th scope="col">Column</th><th scope="col">Notes</th></tr></thead><tbody>{% for k,h,req,t in columns %}<tr><td><b>{{ h }}</b>{% if req %} *{% endif %}</td><td>{{ t }}</td></tr>{% endfor %}</tbody></table></div><p class="small">* required. Department, Category, Location, Room and Assigned Employee must already exist in the system.</p></section>
+<section class="card"><h2>Recent imports</h2><div class="tablewrap"><table><caption class="sr">Recent asset imports</caption><thead><tr><th scope="col">Batch</th><th scope="col">File</th><th scope="col">When / who</th><th scope="col">Rows</th><th scope="col">Status</th></tr></thead><tbody>
+{% for b in batches %}<tr><td><a href="{{ url_for('imports.summary' if b.status=='Confirmed' else 'imports.preview', bid=b.id) }}">{{ b.batch_no }}</a></td><td>{{ b.filename }}</td><td class="small">{{ b.uploaded_at }}<br>{{ b.uploaded_by }}</td><td>{{ b.total_rows }}{% if b.status=='Confirmed' %} ({{ b.imported_rows }} imported, {{ b.rejected_rows }} rejected){% endif %}</td><td>{{ badge(b.status) }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No imports yet.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}

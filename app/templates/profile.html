@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}My profile - {% endblock %}{% block body %}
+<div class="head"><div><h1>My profile</h1><p>Your own details. Role and department are managed by an administrator.</p></div></div>
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:640px">{{ csrf() }}<div class="form">
+<div class="field"><label for="username">Username</label><input id="username" value="{{ u.username }}" disabled></div>
+<div class="field"><label for="role">Role</label><input id="role" value="{{ roles.get(u.role, u.role) }}" disabled></div>
+<div class="field"><label class="req" for="full_name">Full name</label><input id="full_name" name="full_name" value="{{ u.full_name }}" required></div>
+<div class="field"><label for="position">Position</label><input id="position" name="position" value="{{ u.position or '' }}"></div>
+<div class="field"><label for="email">E-mail address</label><input id="email" type="email" name="email" value="{{ u.email or '' }}"></div>
+<div class="field"><label for="photo">Profile photo (optional)</label><input id="photo" type="file" name="photo" accept="image/png,image/jpeg,image/webp">{% if u.photo_stored %}<img src="{{ url_for('auth.photo', uid=u.id) }}" alt="Current profile photo" width="64" height="64" style="border-radius:50%;margin-top:.4rem">{% endif %}</div>
+<div class="field"><label><input type="checkbox" name="notify_email" value="1" {{ 'checked' if u.notify_email }}> Send me e-mail notifications (only works if an administrator has turned e-mail on)</label></div></div>
+<div class="actions"><button class="btn">Save profile</button><a class="btn alt" href="{{ url_for('auth.change_password') }}">Change password</a></div></form>{% endblock %}

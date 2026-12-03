@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, pager %}{% block title %}Notifications - {% endblock %}{% block body %}
+<div class="head"><div><h1>Notifications</h1><p>{{ unread }} unread. You only see notifications meant for your role and department.</p></div>
+<form method="post" action="{{ url_for('approvals.mark_read') }}">{{ csrf() }}<input type="hidden" name="all" value="1"><button class="btn alt" {{ 'disabled' if not unread }}>Mark all as read</button></form></div>
+<div class="tabs" role="tablist"><a role="tab" class="{{ 'on' if show=='all' }}" href="{{ url_for('approvals.notifications') }}">All</a><a role="tab" class="{{ 'on' if show=='unread' }}" href="{{ url_for('approvals.notifications', show='unread') }}">Unread</a></div>
+<ul class="notes">{% for n in rows %}<li class="{{ 'unread' if not n.read_at }} sev-{{ n.severity }}"><a href="{{ url_for('approvals.open_one', nid=n.id) }}"><b>{{ n.title }}</b></a>{% if not n.read_at %} <span class="badge b-info">New</span>{% endif %}<br><span class="small muted">{{ n.created_at }}{% if n.body %} &middot; {{ n.body }}{% endif %}</span></li>{% else %}<li class="muted">No notifications.</li>{% endfor %}</ul>
+{{ pager(page, pages, 'approvals.notifications', {'show': show}) }}{% endblock %}

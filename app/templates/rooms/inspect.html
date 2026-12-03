@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Inspect room - {% endblock %}{% block body %}
+<div class="head"><div><h1>Inspect room {{ r.room_no }} (Floor {{ r.floor }})</h1><p>Mark each expected item, and list anything you found that is not on the list. Results are recorded against each asset and the room, and update the asset's inspection history.</p></div></div>
+<form method="post" class="card">{{ csrf() }}<div class="form"><div class="field"><label class="req" for="inspector_name">Inspector</label><input id="inspector_name" name="inspector_name" value="{{ form.get('inspector_name', user.full_name) }}" required></div>
+<div class="field"><label for="inspection_date">Date</label><input id="inspection_date" type="date" name="inspection_date" value="{{ form.get('inspection_date', today) }}"></div></div>
+<div class="tablewrap"><table><caption class="sr">Equipment to check</caption><thead><tr><th scope="col">Asset</th><th scope="col">Equipment</th><th scope="col">Expected</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead><tbody>
+{% for a in cmp.expected + cmp.extra %}{% set exp = a in cmp.expected %}<tr><td>{{ a.asset_id }}</td><td>{{ a.name }}{% if a.serial_no %}<br><span class="small muted">S/N {{ a.serial_no }}</span>{% endif %}</td><td>{{ 'Yes' if exp else 'No (extra)' }}</td>
+<td><select name="res_{{ a.id }}" aria-label="Result for {{ a.asset_id }}">{% for x in results %}{% if exp and x not in ['Extra','Wrong Room'] or not exp %}<option {{ 'selected' if (form.get('res_' ~ a.id) or ('Found' if exp else 'Extra'))==x }}>{{ x }}</option>{% endif %}{% endfor %}</select></td>
+<td><input name="note_{{ a.id }}" value="{{ form.get('note_' ~ a.id,'') }}" aria-label="Note for {{ a.asset_id }}"></td></tr>
+{% else %}<tr><td colspan="5"><div class="empty">No equipment on file for this room. List what you found below.</div></td></tr>{% endfor %}</tbody></table></div>
+<div class="form"><div class="field full"><label for="extra_ids">Found here but not listed (asset IDs, one per line)</label><textarea id="extra_ids" name="extra_ids">{{ form.get('extra_ids','') }}</textarea></div>
+{% if can('transfer') %}<div class="field full"><label><input type="checkbox" name="reloc_new" value="1"> Also move those assets into this room now</label></div>{% endif %}
+<div class="field full"><label for="notes">Notes</label><textarea id="notes" name="notes">{{ form.get('notes','') }}</textarea></div></div>
+<div class="actions"><button class="btn" data-confirm="File this room inspection? It is permanent.">File inspection</button><a class="btn alt" href="{{ url_for('rooms.detail', rid=r.id) }}">Cancel</a></div></form>{% endblock %}

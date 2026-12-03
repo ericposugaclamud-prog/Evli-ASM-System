@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}RBAC Security Review - {% endblock %}
+{% block body %}
+<div class="pagehead">
+  <div><p class="eyebrow">System administration / security</p><h1>RBAC Security Review</h1>
+  <p class="muted">Read-only diagnostics for roles, user scopes, permission definitions, and inventory grants.</p></div>
+  <span class="status-pill {{ 'critical' if report.overall=='critical' else ('review' if report.overall=='review' else 'healthy') }}">{{ report.overall|title }}</span>
+</div>
+<div class="ktiles rbac-kpis">
+  <div class="ktile bad"><span class="kl">Critical findings</span><b class="kv">{{ report.counts.critical }}</b></div>
+  <div class="ktile warn"><span class="kl">Items to review</span><b class="kv">{{ report.counts.warn }}</b></div>
+  <div class="ktile"><span class="kl">Passed checks</span><b class="kv">{{ report.counts.pass }}</b></div>
+</div>
+<div class="dcard rbac-note"><b>Safety note</b><p>This page does not change roles, permissions, accounts, or grants. Resolve findings through the normal administration screens, then rerun this review. All changes should remain auditable.</p></div>
+<div class="rbac-checks">
+{% for c in report.checks %}
+  <section class="dcard rbac-check {{ c.status }}">
+    <div class="rbac-check-head"><span class="status-pill {{ c.status }}">{{ c.status|title }}</span><h2>{{ c.title }}</h2></div>
+    <p>{{ c.detail }}</p><div class="rbac-recommend"><b>Recommended action</b><span>{{ c.recommendation }}</span></div>
+  </section>
+{% endfor %}
+</div>
+<div class="actions rbac-actions"><a class="btn alt" href="{{ url_for('admin.users') }}">Review users</a><a class="btn alt" href="{{ url_for('admin.roles') }}">Review roles</a><a class="btn alt" href="{{ url_for('admin.access') }}">Review inventory grants</a><a class="btn alt" href="{{ url_for('admin.audit_view') }}">Open audit trail</a></div>
+{% endblock %}

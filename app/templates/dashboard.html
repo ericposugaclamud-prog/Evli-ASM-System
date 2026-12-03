@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}Dashboard - {% endblock %}
+{% block body %}
+{% set first = user.full_name.split(' ')[0] %}{% if first|lower == 'system' %}{% set first = user.full_name %}{% endif %}
+{# KPI icon and status are chosen from the label text only; every figure and link comes from the dashboard service unchanged. #}
+{% macro kpi_icon(label) -%}
+{%- set l = label|lower -%}
+{%- if 'value' in l or 'spend' in l or 'cost' in l %}coin
+{%- elif 'approval' in l or 'waiting' in l or 'decision' in l or 'my requests' in l or 'decided' in l %}shieldcheck
+{%- elif 'inspect' in l or 'verified' in l or 'quality' in l %}clipboard
+{%- elif 'damaged' in l or 'poor' in l or 'alert' in l or 'failed' in l %}alert
+{%- elif 'missing' in l or 'lost' in l or 'custodian' in l %}search
+{%- elif 'maintenance' in l or 'repair' in l %}tool
+{%- elif 'warranty' in l or 'security' in l %}shield
+{%- elif 'backup' in l %}db
+{%- elif 'room' in l %}bed
+{%- elif 'purchase' in l or 'received' in l or 'awaiting' in l or 'new stock' in l %}cart
+{%- elif 'disposal' in l %}trash
+{%- else %}box{% endif -%}
+{%- endmacro %}
+{% macro kpi_state(c) -%}
+{%- set l = c.label|lower -%}
+{%- set watch = ['damaged','missing','waiting','due','pending','alert','failed','decision','poor','awaiting','custodian','candidates','ending soon','out of place','findings','requests to'] -%}
+{%- set ns = namespace(hit=false) -%}{%- for w in watch %}{% if w in l %}{% set ns.hit = true %}{% endif %}{% endfor -%}
+{%- if c.tone == 'bad' %}<em class="kpi-state bad"><i aria-hidden="true">&#10006;</i> Action needed</em>
+{%- elif c.tone == 'warn' %}<em class="kpi-state warn"><i aria-hidden="true">&#9650;</i> Watch</em>
+{%- elif ns.hit and (c.value|string) in ['0','None'] %}<em class="kpi-state ok"><i aria-hidden="true">&#10003;</i> Clear</em>{% endif -%}
+{%- endmacro %}
+
+<section class="dash-hero" aria-label="Dashboard welcome">
+  <div class="dash-welcome">
+    <span class="dash-eyebrow">{{ org_name or brand_name }}</span>
+    <h1>{{ m.title }}</h1>
+    <p>{{ m.greeting }}, {{ first }}{% if m.dept %} &middot; {{ m.dept }}{% endif %}. Here is how the property stands today.</p>
+    <div class="dash-meta"><span class="dash-role"><span class="dash-role-dot"></span>{{ roles.get(user.role, user.role) }}</span><span class="dash-date">{{ m.today }}</span></div>
+  </div>
+  {% if can('asset_write') or can('purchase_view') or can('view') %}
+  <nav class="dash-actions" aria-label="Common tasks">
+    {% if can('asset_write') %}<a class="dash-action primary" href="{{ url_for('assets.new') }}">{{ icon('plus') }}<span><b>Add asset</b><small>Register equipment</small></span></a>{% endif %}
+    {% if can('purchase_view') %}<a class="dash-action" href="{{ url_for('purchases.index') }}">{{ icon('cart') }}<span><b>Purchases</b><small>View procurement</small></span></a>{% endif %}
+    <a class="dash-action" href="{{ url_for('main.scan') }}">{{ icon('scan') }}<span><b>Scan QR</b><small>Find an asset</small></span></a>
+  </nav>
+  {% endif %}
+</section>
+
+<section class="dash-kpi-section" aria-label="Key figures">
+  <div class="dash-section-heading"><h2>Key metrics</h2><span class="dash-live"><i></i> Live from the register</span></div>
+  {% set kn = m.kpis|length %}{% set krows = ((kn + 4) // 5) or 1 %}{% set kcols = (kn + krows - 1) // krows %}
+  <div class="kpis kpis-c{{ kcols }}" role="list" aria-label="Key figures">
+  {% for c in m.kpis %}
+    {% if c.href %}<a class="kpi {{ c.tone }} dash-kpi" role="listitem" href="{{ c.href }}"><b>{{ c.value }}</b><span>{{ c.label }}</span><i class="kpi-ic" aria-hidden="true">{{ icon(kpi_icon(c.label)|trim) }}</i>{{ kpi_state(c) }}{% if c.hint %}<small>{{ c.hint }}</small>{% else %}<small class="dash-kpi-link">View details <span aria-hidden="true">&rarr;</span></small>{% endif %}</a>
+    {% else %}<div class="kpi {{ c.tone }} dash-kpi" role="listitem"><b>{{ c.value }}</b><span>{{ c.label }}</span><i class="kpi-ic" aria-hidden="true">{{ icon(kpi_icon(c.label)|trim) }}</i>{{ kpi_state(c) }}{% if c.hint %}<small>{{ c.hint }}</small>{% else %}<small class="dash-kpi-link">Current total</small>{% endif %}</div>{% endif %}
+  {% endfor %}
+  </div>
+</section>
+
+{% set has_attn = attention or notes or m.mine_waiting %}
+<div class="dash-duo{% if not has_attn %} solo{% endif %}">
+{% if has_attn %}
+<section class="card attn dash-attention" id="attention" aria-labelledby="h-attn">
+  <div class="dash-panel-head"><div><h2 id="h-attn">Needs your attention</h2><p class="dash-sub">Open items waiting on you</p></div><span class="dash-count" aria-label="{{ (notes|length) + (attention|length) + (1 if m.mine_waiting else 0) }} items">{{ (notes|length) + (attention|length) + (1 if m.mine_waiting else 0) }}</span></div>
+  <ul class="notes">
+  {% for n in notes %}<li class="unread sev-{{ n.severity }}"><a href="{{ url_for('approvals.open_one', nid=n.id) }}"><b>{{ n.title }}</b></a><span class="small muted">{{ n.created_at[5:16] }}</span></li>{% endfor %}
+  {% if m.mine_waiting %}<li><a href="{{ url_for('approvals.listing', tab='mine') }}">{{ m.mine_waiting }} of your request(s) are waiting for someone else to approve</a></li>{% endif %}
+  {% for a in attention %}<li class="sev-{{ a.level }}"><a href="{{ a.url }}"><b>{{ a.count }}</b> {{ a.label }}</a></li>{% endfor %}
+  </ul>
+  {% if unread > notes|length %}<p class="small"><a href="{{ url_for('approvals.notifications') }}">View all notifications ({{ unread }} unread) &rarr;</a></p>{% endif %}
+</section>
+{% endif %}
+
+{% if m.recommendations %}
+<section class="dash-recommendations" aria-labelledby="dash-recommendations-title">
+  <div class="dash-recommendation-title"><div><h2 id="dash-recommendations-title">Recommendations</h2><p class="dash-sub">Based on current inventory indicators</p></div></div>
+  <div class="dash-recommendation-grid">
+  {% for r in m.recommendations %}
+    <a class="dash-recommendation {{ r.priority }}" href="{{ r.href }}">
+      <span class="dash-rec-mark" aria-hidden="true">{% if r.priority=='high' %}!{% elif r.priority=='medium' %}&#8599;{% else %}&#10003;{% endif %}</span>
+      <span class="dash-rec-copy"><b>{{ r.title }}</b><small>{{ r.detail }}</small></span>
+      <span class="dash-rec-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+</div>
+
+{% set ins = m.insights or {} %}
+{% set show_depts = ins.departments and ins.departments|length > 1 %}
+{% if ins and ins.total %}
+<section class="dash-insights" aria-label="Asset overview">
+  <article class="card dash-panel dash-health" aria-labelledby="h-health">
+    <div class="dash-panel-head"><div><h2 id="h-health">Asset condition</h2><p class="dash-sub">{{ ins.total }} active asset{{ '' if ins.total==1 else 's' }} by condition</p></div></div>
+    <div class="health-body">
+      <div class="donut-ring" role="img" aria-label="{{ ins.health_pct }} percent of active assets are in good or better condition" style="background:{{ ins.gradient or 'var(--n-200)' }}"><div><b>{{ ins.health_pct }}%</b><span>good or better</span></div></div>
+      <ul class="legend">
+      {% for c in ins.conditions %}<li><i class="ch-{{ c.tone }}"></i><span class="ln">{{ c.label }}</span><b>{{ c.count }}</b><small>{{ c.pct }}%</small></li>{% endfor %}
+      </ul>
+    </div>
+  </article>
+
+  <article class="card dash-panel" aria-labelledby="h-status">
+    <div class="dash-panel-head"><div><h2 id="h-status">Status and inspections</h2><p class="dash-sub">Where assets are and how current checks are</p></div></div>
+    {% if ins.coverage is not none %}
+    <div class="meter" role="img" aria-label="{{ ins.coverage }} percent of active assets are inspected on time">
+      <div class="meter-top"><span>Inspections up to date</span><b>{{ ins.coverage }}%</b></div>
+      <div class="meter-track"><i style="width:{{ ins.coverage }}%"></i></div>
+      <small>{% if ins.due %}{{ ins.due }} asset{{ '' if ins.due==1 else 's' }} due for inspection{% else %}Every active asset is inspected on time{% endif %}</small>
+    </div>
+    {% endif %}
+    {% if ins.status_mix %}{% set smx = (ins.status_mix|map(attribute='count')|max) or 1 %}
+    <div class="hbars">{% for s in ins.status_mix %}<div class="hb"><a class="hb-n" href="{{ s.href }}" title="{{ s.label }}">{{ s.label }}</a><span class="hb-t"><i style="width:{{ (s.count/smx*100)|round(0) }}%"></i></span><b>{{ s.count }}</b></div>{% endfor %}</div>
+    {% endif %}
+  </article>
+
+  {% if show_depts %}
+  <article class="card dash-panel dash-depts" aria-labelledby="h-depts">
+    <div class="dash-panel-head"><div><h2 id="h-depts">Departments</h2><p class="dash-sub">Assets, value and items needing attention</p></div></div>
+    <div class="tablewrap"><table class="dept-table"><thead><tr><th>Department</th><th class="num">Assets</th><th class="num">Value</th><th class="num">Attention</th></tr></thead><tbody>
+    {% for x in ins.departments %}<tr><td><a href="{{ x.href }}">{{ x.name }}</a><span class="dept-bar" aria-hidden="true"><i style="width:{{ x.share }}%"></i></span></td><td class="num">{{ x.count }}</td><td class="num">{{ x.value }}</td><td class="num">{% if x.attn %}<span class="badge b-warn">{{ x.attn }}</span>{% else %}<span class="muted">&ndash;</span>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </article>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="dash-panels" aria-label="Operational details">
+{% for p in m.panels %}
+{% if not (show_depts and p.type=='bars' and p.title=='Assets by department') %}
+  <article class="card dash-panel" aria-labelledby="p{{ loop.index }}">
+    <div class="dash-panel-head"><h2 id="p{{ loop.index }}">{{ p.title }}</h2>{% if p.more %}<a class="dash-viewall" href="{{ p.more }}">View all <span aria-hidden="true">&rarr;</span></a>{% endif %}</div>
+    {% if p.type=='table' %}
+      {% if p.rows %}<div class="tablewrap"><table><thead><tr>{% for c in p.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for r in p.rows %}<tr>{% for cell in r %}<td>{% if cell is mapping %}<a href="{{ cell.href }}">{{ cell.text }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      {% else %}<div class="dash-empty"><span class="dash-empty-mark">&#10003;</span><p>{{ p.empty }}</p></div>{% endif %}
+    {% elif p.type=='bars' %}
+      {% if p['items'] %}{% set mx = (p['items']|map(attribute=1)|max) or 1 %}{% for n,c,h in p['items'] %}<div class="hb">{% if h %}<a class="hb-n" href="{{ h }}" title="{{ n }}">{{ n }}</a>{% else %}<span class="hb-n">{{ n }}</span>{% endif %}<span class="hb-t"><i style="width:{{ (c/mx*100)|round(0) }}%"></i></span><b>{{ c }}</b></div>{% endfor %}
+      {% else %}<div class="dash-empty"><span class="dash-empty-mark">&mdash;</span><p>{{ p.empty }}</p></div>{% endif %}
+    {% endif %}
+  </article>
+{% endif %}
+{% endfor %}
+</section>
+{% endblock %}

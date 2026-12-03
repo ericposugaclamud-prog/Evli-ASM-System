@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline - {{ brand_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}"></head><body><main class="offline-page">
+<h1>You are offline</h1><p>The system could not be reached. You can still prepare updates for assets you opened earlier on this device; they are sent safely when the connection returns.</p>
+<div id="drafts-box" class="card"><h2>Saved on this device</h2><p id="drafts-summary" class="muted">Checking...</p><ul id="drafts-list" class="notes"></ul>
+<h3>Assets available offline</h3><ul id="cache-list" class="notes"></ul></div>
+<p><button type="button" class="btn" id="retry">Try again</button> <a class="btn alt" href="/">Open the system</a></p>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/offline.js') }}"></script></main></body></html>

@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Offline conflicts - {% endblock %}{% block body %}
+<div class="head"><div><h1>Offline conflicts</h1><p>These changes were made on a phone without a connection, but the asset was changed on the server in the meantime. <b>Nothing was applied.</b> Decide for each one.</p></div></div>
+{% for r in rows %}<section class="card" aria-labelledby="c{{ r.id }}"><h2 id="c{{ r.id }}"><a href="{{ url_for('assets.detail', key=r.aid) }}">{{ r.aid }}</a> {{ r.name }}</h2>
+<dl class="kv"><dt>Your offline change</dt><dd>{{ r.kind|capitalize }}: {% for k,v in r.payload_j.items() %}{{ v }} {% endfor %}<span class="small muted">by {{ r.who }}, saved {{ r.captured_at or r.received_at }}</span></dd>
+<dt>Record on the server now</dt><dd>{{ r.condition }} / {{ r.astatus }} <span class="small muted">last changed by {{ r.updated_by or '?' }} at {{ r.updated_at }}</span></dd></dl>
+<form method="post" action="{{ url_for('mobile.resolve_conflict', oid=r.id) }}" class="actions">{{ csrf() }}<button class="btn" name="decision" value="apply" data-confirm="Apply the offline change on top of the current record?">Apply my change to the current record</button><button class="btn alt" name="decision" value="discard">Discard my change</button></form></section>
+{% else %}<p class="muted">No offline changes are waiting for review.</p>{% endfor %}{% endblock %}

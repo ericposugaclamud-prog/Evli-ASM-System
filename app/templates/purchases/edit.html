@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Edit purchase - {% endblock %}{% block body %}
+<div class="head"><div><h1>Edit {{ p.purchase_no }}</h1><p>Corrections are carried to the purchase's assets wherever an asset still holds the original value. Quantity cannot be changed: void the purchase and enter it again instead.</p></div></div>
+<form method="post">{{ csrf() }}
+<fieldset><legend>Purchase details</legend><div class="form">
+<div class="field"><label class="req" for="supplier">Supplier</label><input id="supplier" name="supplier" list="supList" value="{{ h['supplier'] or '' }}" required><datalist id="supList">{% for s in suppliers %}<option value="{{ s }}">{% endfor %}</datalist></div>
+<div class="field"><label class="req" for="purchase_date">Purchase date</label><input id="purchase_date" type="date" name="purchase_date" value="{{ h['purchase_date'] or '' }}" required></div>
+<div class="field"><label for="po_no">PO number</label><input id="po_no" name="po_no" value="{{ h['po_no'] or '' }}"></div>
+<div class="field"><label for="invoice_no">Invoice / delivery receipt no.</label><input id="invoice_no" name="invoice_no" value="{{ h['invoice_no'] or '' }}"></div>
+<div class="field full"><label for="remarks">Remarks</label><input id="remarks" name="remarks" value="{{ h['remarks'] or '' }}"></div></div></fieldset>
+{% for l in lines %}<fieldset><legend>Item {{ l.line_no }} - {{ l.quantity }} unit(s)</legend><input type="hidden" name="line_id" value="{{ l.id }}"><div class="form">
+<div class="field full"><label>Item name<input aria-label="Item name" name="item_name" value="{{ l.item_name }}"></label></div>
+<div class="field"><label>Category<select aria-label="Category" name="category">{% for c in m.categories %}<option {{ 'selected' if l.category==c.name }}>{{ c.name }}</option>{% endfor %}</select></label></div>
+<div class="field"><label>Unit cost (PHP)<input aria-label="Unit cost" name="unit_cost" value="{{ l.unit_cost }}" inputmode="decimal"></label></div>
+<div class="field"><label>Brand<input aria-label="Brand" name="brand" value="{{ l.brand|nz }}"></label></div><div class="field"><label>Model<input aria-label="Model" name="model" value="{{ l.model|nz }}"></label></div>
+<div class="field"><label>Warranty expiry<input aria-label="Warranty expiry date" name="warranty_expiry" type="date" value="{{ l.warranty_expiry|nz }}"></label></div>
+<div class="field"><label>Description<input aria-label="Description" name="description" value="{{ l.description|nz }}"></label></div><div class="field"><label>Remarks<input aria-label="Line remarks" name="line_remarks" value="{{ l.remarks|nz }}"></label></div></div></fieldset>{% endfor %}
+<div class="actions"><button class="btn">Save changes</button><a class="btn alt" href="{{ url_for('purchases.detail', pid=p.id) }}">Cancel</a></div></form>{% endblock %}

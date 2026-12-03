@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Authenticator - {% endblock %}{% block body %}
+<div class="head"><div><h1>Second sign-in step</h1><p>Use an authenticator app (Microsoft Authenticator, Google Authenticator, Authy) so a stolen password alone cannot open your account.</p></div></div>
+{% if enrolled %}
+<div class="card" style="max-width:560px"><p><span class="badge b-ok">Turned on</span> Your account asks for a code from your authenticator app each time you sign in.</p>
+<form method="post" class="stack">{{ csrf() }}<div class="field"><label for="pw">Your password (to confirm)</label><input id="pw" type="password" name="password" autocomplete="current-password" required></div>
+<div class="actions"><button class="btn alt" name="action" value="recovery">Issue new recovery codes</button>
+{% if not required %}<button class="btn danger" name="action" value="disable" data-confirm="Turn the second sign-in step off for your account?">Turn off</button>{% else %}<span class="small muted">Your role requires this step, so it cannot be turned off.</span>{% endif %}</div></form></div>
+{% else %}
+{% if required %}<div class="flash warn" role="status">Your role ({{ roles.get(user.role, user.role) }}) requires this step. You can use the system once it is set up.</div>{% endif %}
+<div class="card" style="max-width:640px"><ol class="steps"><li><b>Install</b> an authenticator app on your phone.</li><li><b>Scan</b> this code with the app (or type the key by hand).</li><li><b>Enter</b> the 6-digit code the app shows, then press Turn on.</li></ol>
+<div class="mfa-qr"><div class="qrbox" role="img" aria-label="QR code for the authenticator app">{{ qr_svg|safe }}</div><div><p class="small muted">Key for manual entry:</p><p><code class="mfa-key">{{ secret }}</code></p><p class="small muted">Account: {{ user.username }}</p></div></div>
+<form method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="enable"><div class="field"><label class="req" for="code">6-digit code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div><button class="btn">Turn on</button></form></div>
+{% endif %}{% endblock %}

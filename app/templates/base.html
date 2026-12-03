@@ -1,0 +1,55 @@
+{% from '_macros.html' import icon, csrf %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{% endblock %}{{ brand_name }}</title>
+<link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}"><link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+<meta name="theme-color" content="{{ theme_color or '#0c3150' }}"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="evli-session" content="{{ session_idle_seconds() }}"><link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% if font_css %}<style>{{ font_css|safe }}</style>{% endif %}{% if theme_css %}<style>{{ theme_css|safe }}</style>{% endif %}</head>
+<body><script nonce="{{ csp_nonce }}">try{if(localStorage.getItem("evli.side")==="hidden")document.body.classList.add("side-hidden")}catch(e){}</script><a class="skip" href="#main">Skip to content</a>
+<div class="layout">
+<aside class="side" id="side" aria-label="Sidebar"><a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="{{ brand_name }} - Dashboard"><img src="{{ url_for('static', filename='img/logo-light.svg') }}" alt="" width="46" height="48"><span><b>EVLI</b><small>{{ brand_name|replace('EVLI ', '', 1) }}</small></span></a>
+<nav class="nav" aria-label="Main">
+
+{% macro item(label, endpoint, ic, match, skip='') %}{% set ep = request.endpoint or '' %}{% set ns = namespace(cur=false) %}{% for m in match.split('|') %}{% if ep.startswith(m) %}{% set ns.cur = true %}{% endif %}{% endfor %}{% for m in skip.split('|') if skip %}{% if ep.startswith(m) %}{% set ns.cur = false %}{% endif %}{% endfor %}<a href="{{ url_for(endpoint) }}" class="{{ 'on' if ns.cur else '' }}"{% if ns.cur %} aria-current="page"{% endif %} title="{{ label }}">{{ icon(ic) }}<span class="nl">{{ label }}</span></a>{% endmacro %}
+{{ item('Dashboard','main.dashboard','home','main.dashboard') }}
+{% if can('purchase_view') and (user.access_scope=='all' or user.role in ['admin','super_admin']) %}{{ item('Purchases','purchases.index','list','purchases.') }}{% endif %}
+{{ item('New equipment','receiving.index','box','receiving.') }}
+{{ item('Assets','assets.listing','box','assets.') }}
+{{ item('Assignments','workflow.assignments','user','workflow.assign') }}
+{{ item('Transfers','workflow.transfers','move','workflow.transfer') }}
+{{ item('Rooms','rooms.index','home','rooms.','rooms.master|rooms.form|rooms.range') }}
+{{ item('Inspections','workflow.inspections','check','workflow.inspection') }}
+{{ item('Maintenance','workflow.maintenance','tool','workflow.maint') }}
+{{ item('Disposal','disposal.index','trash','disposal.') }}
+{% if can('approvals') or can('transfer') or can('asset_archive') %}{% set pa = pending_approvals() %}{{ item('Approvals' ~ (' (%d)' % pa if pa else ''), 'approvals.listing', 'shieldcheck', 'approvals.listing|approvals.detail') }}{% endif %}
+{{ item('Inventory','workflow.inventory','list','workflow.inventory') }}
+{% if can('quality') %}{{ item('Data quality','quality.index','check','quality.') }}{% endif %}
+{{ item('Scan QR','main.scan','scan','main.scan') }}
+{% if can('import') %}{{ item('Bulk photos / import','imports.index','list','imports.') }}{% endif %}
+{% if can('tags') %}{{ item('Asset tags','assets.tags','tag','assets.tag') }}{% endif %}
+{% if can('reports') %}{{ item('Reports','reports.index','chart','reports.') }}{% endif %}
+{% if can('users') or can('audit') or can('settings') %}<div class="sep">Administration</div>{% endif %}
+{% if can('users') %}{{ item('Users','admin.users','users','admin.user') }}{{ item('Roles','admin.roles','users','admin.role') }}{% endif %}
+{% if can('masters') %}{{ item('Master data','admin.masters','folder','admin.masters|rooms.master|rooms.form|rooms.range') }}{% endif %}
+{% if can('security') %}{{ item('Security centre','secadmin.dashboard','shield','secadmin.') }}{% endif %}
+{% if can('audit') %}{{ item('Audit trail','admin.audit_view','log','admin.audit') }}{% endif %}
+{% if can('backup') %}{{ item('Backup & restore','admin.backups','db','admin.backup') }}{% endif %}
+{% if can('settings') %}{{ item('Settings','admin.settings','cog','admin.settings') }}{% endif %}
+{% if can('health') or can('settings') %}{{ item('System health','guide.health','log','guide.health') }}{% endif %}
+{% if can('audit') %}{{ item('Data integrity','admin.integrity','log','admin.integrity') }}{% endif %}
+{% if can('access') %}{{ item('Inventory access','admin.access','user','admin.access') }}{% endif %}
+{% if can('manage_super') %}{{ item('RBAC security review','admin.rbac_audit','shield','admin.rbac_audit') }}{% endif %}
+{% if can('manage_super') %}{{ item('Factory reset','admin.reset_start','trash','admin.reset') }}{% endif %}
+{% if can('email_config') %}{{ item('E-mail','admin.email_settings','log','admin.email') }}{% endif %}
+</nav>
+<div class="side-foot">{{ org_name }}</div></aside>
+<div class="main"><header class="top"><button type="button" class="side-toggle" id="sideToggle" aria-controls="side" aria-expanded="true" aria-label="Hide the menu" title="Hide / show the menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button><button class="btn alt sm menu-btn" id="menuBtn" aria-label="Open or close menu" aria-controls="side" aria-expanded="false">Menu</button>
+<form action="{{ url_for('main.search') }}" role="search" class="searchbox"><input type="search" name="q" id="gsearch" placeholder="Search asset ID, name, serial, room…  (press /)" aria-label="Search assets and rooms" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gsuggest" aria-autocomplete="list" value="{{ request.args.get('q','') if request.endpoint=='assets.listing' else '' }}"><ul id="gsuggest" role="listbox" hidden></ul></form>
+{% set attn = attention_count() %}<div class="top-r">{% set unn = unread_notifications() %}<a class="bell" href="{{ url_for('approvals.notifications') }}" title="Notifications" aria-label="Notifications{{ ': %d unread' % unn if unn }}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6M10 19a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{% if unn %}<span class="bell-n">{{ unn if unn < 100 else '99+' }}</span>{% endif %}</a><a class="bell" href="{{ url_for('main.dashboard') }}#attention" title="Needs your attention" aria-label="Needs your attention{{ ': %d' % attn if attn }}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 16a1 1 0 0 0 .9 1.5h13.4a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0z" fill="currentColor"/></svg>{% if attn %}<span class="bell-n">{{ attn if attn < 100 else '99+' }}</span>{% endif %}</a>
+<details class="usermenu"><summary aria-label="Account menu for {{ user.full_name }}"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.8 21c.6-4.4 3.9-6.6 8.2-6.6s7.6 2.2 8.2 6.6z" fill="currentColor"/></svg></span><span class="un">{{ user.full_name }}</span><svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<div class="um-pop"><div class="um-who"><b>{{ user.full_name }}</b><small>{{ roles.get(user.role, user.role) }}</small></div><a href="{{ url_for('guide.help_page') }}">Help</a><a href="{{ url_for('auth.profile') }}">My profile</a><a href="{{ url_for('auth.account_security') }}">My security</a><a href="{{ url_for('auth.change_password') }}">Change password</a>
+<form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="um-out">Sign out</button></form></div></details></div></header>
+<main class="content" id="main" tabindex="-1">
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for c,m in msgs %}<div class="flash {{ c }}" role="{{ 'alert' if c in ['error','warn'] else 'status' }}">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}</main></div></div>
+<dialog id="confirmDlg" aria-labelledby="cdTitle"><form method="dialog"><h2 id="cdTitle">Please confirm</h2><p data-msg></p><div class="actions"><button class="btn danger" value="yes">Yes, continue</button><button class="btn alt" value="no">Cancel</button></div></form></dialog>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/offline.js') }}" defer></script></body></html>

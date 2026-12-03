@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}Room inspections - {% endblock %}{% block body %}
+<div class="head"><div><h1>Room inspections</h1></div><a class="btn alt" href="{{ url_for('rooms.index') }}">Rooms</a></div>
+<div class="tablewrap"><table><caption class="sr">Room inspections</caption><thead><tr><th scope="col">No.</th><th scope="col">Room</th><th scope="col">Date</th><th scope="col">Inspector</th><th scope="col" class="num">Items</th><th scope="col" class="num">Issues</th></tr></thead><tbody>
+{% for i in rows %}<tr><td><a href="{{ url_for('rooms.inspection_detail', iid=i.id) }}">{{ i.insp_no }}</a></td><td>{{ i.room_no }} (Floor {{ i.floor }})</td><td>{{ i.inspection_date }}</td><td>{{ i.inspector_name }}</td><td class="num">{{ i.n_items }}</td><td class="num">{{ i.n_issues }}</td></tr>{% else %}<tr><td colspan="6"><div class="empty">No room inspections yet.</div></td></tr>{% endfor %}</tbody></table></div>{% endblock %}

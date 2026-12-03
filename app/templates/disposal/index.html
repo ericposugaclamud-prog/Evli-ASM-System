@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% from '_macros.html' import badge, pager, opts, lopts %}{% block title %}Disposal - {% endblock %}{% block body %}
+<div class="head"><div><h1>Disposal management</h1><p>Assets recorded as Poor or Damaged are listed here automatically. Listing an asset does <b>not</b> dispose of it: a request must be reviewed and approved first.</p></div>
+<div class="actions">{% if can('dispose') %}<a class="btn" href="{{ url_for('disposal.new') }}">New disposal request</a>{% endif %}{% if can('reports') %}<a class="btn alt" href="{{ url_for('reports.run', key='disposal_candidates', format='pdf') }}">Print candidate report</a>{% endif %}</div></div>
+<nav class="tabs" aria-label="Disposal sections"><a class="on" href="{{ url_for('disposal.index') }}" aria-current="page">Candidates</a><a href="{{ url_for('disposal.requests') }}">Requests</a></nav>
+<div class="stats" role="list">
+<div class="stat bad" role="listitem"><b>{{ st.candidates }}</b><span>Disposal candidates</span></div>
+<div class="stat bad" role="listitem"><b>{{ st.damaged }}</b><span>Damaged / unserviceable</span></div>
+<div class="stat warn" role="listitem"><b>{{ st.poor }}</b><span>Poor condition</span></div>
+<a class="stat warn" href="{{ url_for('disposal.requests', status='Pending Approval') }}" role="listitem"><b>{{ st.pending }}</b><span>Pending approval</span></a>
+<a class="stat" href="{{ url_for('disposal.requests', status='Approved') }}" role="listitem"><b>{{ st.approved }}</b><span>Approved (to process)</span></a>
+<a class="stat" href="{{ url_for('disposal.requests', status='Rejected') }}" role="listitem"><b>{{ st.rejected }}</b><span>Rejected</span></a>
+<a class="stat ok" href="{{ url_for('disposal.requests', status='Completed') }}" role="listitem"><b>{{ st.completed }}</b><span>Completed disposals</span></a>
+<div class="stat" role="listitem"><b>{{ st.cand_value|money }}</b><span>Acquisition value of candidates (PHP)</span></div>
+<div class="stat" role="listitem"><b>{{ st.disposal_value|money }}</b><span>Recorded disposal value (PHP)</span></div></div>
+<form method="get" class="card"><div class="filters">
+<div class="field" style="grid-column:span 2"><label for="q">Search</label><input id="q" name="q" value="{{ args.get('q','') }}" placeholder="ID, name, serial, person, location…"></div>
+<div class="field"><label for="condition">Condition</label><select id="condition" name="condition">{{ lopts(conds, args.get('condition',''), 'Any') }}</select></div>
+<div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id">{{ opts(m.categories, args.get('category_id',''), blank='Any') }}</select></div>
+<div class="field"><label for="department_id">Department</label><select id="department_id" name="department_id">{{ opts(m.departments, args.get('department_id',''), blank='Any') }}</select></div>
+<div class="field"><label for="location_id">Location</label><select id="location_id" name="location_id">{{ opts(m.locations, args.get('location_id',''), label='label', blank='Any') }}</select></div>
+<div class="field"><label for="req">Request status</label><select id="req" name="req"><option value="">Any</option><option value="none" {{ 'selected' if args.get('req')=='none' }}>No request yet</option>{% for s in ['Pending Approval','Returned','Approved'] %}<option {{ 'selected' if args.get('req')==s }}>{{ s }}</option>{% endfor %}</select></div>
+<div class="field actions"><button class="btn">Apply</button><a class="btn alt" href="{{ url_for('disposal.index') }}">Reset</a></div></div></form>
+{% if years|float==0 %}<p class="small muted">Book value is shown as “not available” until a depreciation life (years) is set in Settings.</p>{% endif %}
+<div class="tablewrap"><table><caption class="sr">Disposal candidates</caption><thead><tr>
+{% macro th(key,label) %}<th scope="col"><a href="{{ url_with('disposal.index', qs, sort=key, dir=('asc' if not (sort==key and direction=='ASC') else 'desc')) }}">{{ label }}{% if sort==key %} {{ '▲' if direction=='ASC' else '▼' }}{% endif %}</a></th>{% endmacro %}
+{{ th('asset_id','Asset') }}<th scope="col">Category / serial</th>{{ th('condition','Condition') }}<th scope="col">Acquired / cost / book value</th>{{ th('location','Location') }}<th scope="col">Assigned to</th><th scope="col">Latest inspection</th><th scope="col">Recommended action</th><th scope="col">Status</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="nowrap"><a href="{{ url_for('assets.detail', key=a.asset_id) }}"><b>{{ a.asset_id }}</b></a><br>{{ a.name }}<br><span class="small muted">flagged {{ a.flagged_at[:10] }}</span></td>
+<td>{{ a.category|nz }}<br><span class="small muted">{{ ('S/N ' ~ a.serial_no) if a.serial_no }}</span></td><td>{{ badge(a.condition) }}</td>
+<td class="small">{{ a.acquisition_date|nz }}<br>{{ a.value|money }}<br>Book: {{ a.book|money if a.book is not none else 'not available' }}</td>
+<td class="small">{{ a.location|nz }}<br>{{ a.department|nz }}</td><td>{{ a.accountable|nz }}</td>
+<td class="small">{% if a.insp_id %}<a href="{{ url_for('workflow.inspection_detail', iid=a.insp_id) }}">{{ a.insp_date }}</a> {{ badge(a.insp_condition) }}<br>{{ (a.insp_findings or '')[:90] }}{% else %}<span class="muted">No inspection on record</span>{% endif %}</td>
+<td class="small">{{ a.recommended }}</td>
+<td class="small">{% if a.req_id %}<a href="{{ url_for('disposal.detail', rid=a.req_id) }}">{{ a.req_no }}</a> {{ badge(a.req_status) }}{% elif can('dispose') %}<a class="btn sm" href="{{ url_for('disposal.new', asset=a.asset_id) }}">Create request</a>{% else %}<span class="muted">{{ a.eligible }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="9"><div class="empty">No disposal candidates. Assets recorded as Poor or Damaged will appear here automatically.</div></td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page,pages,'disposal.index',qs) }}{% endblock %}

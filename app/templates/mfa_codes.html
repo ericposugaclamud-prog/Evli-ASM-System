@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Recovery codes - {% endblock %}{% block body %}
+<div class="head"><div><h1>{{ 'Authenticator turned on' if first else 'New recovery codes' }}</h1><p>Save these single-use recovery codes now. They are shown <b>only once</b>. Each one signs you in if you lose your phone.</p></div></div>
+<div class="card" style="max-width:520px"><ul class="codes" aria-label="Recovery codes">{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+<p class="small muted">Store them somewhere safe (a password manager or a printed copy locked away). Old codes stop working when new ones are issued.</p>
+<div class="actions"><button type="button" class="btn alt" data-print>Print</button><a class="btn" href="{{ after or url_for('auth.account_security') }}">I have saved them</a></div></div>{% endblock %}

@@ -1,0 +1,58 @@
+{% macro icon(n) -%}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">{% if n=='home' %}<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>
+{% elif n=='box' %}<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>
+{% elif n=='user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
+{% elif n=='move' %}<path d="M4 12h16M14 6l6 6-6 6M10 6l-6 6 6 6" opacity=".0"/><path d="M5 9h14l-4-4M19 15H5l4 4"/>
+{% elif n=='check' %}<path d="M9 11l3 3 8-9M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/>
+{% elif n=='tool' %}<path d="M14 6a4 4 0 005 5l-9 9a2.1 2.1 0 01-3-3l9-9a4 4 0 00-2-2z"/>
+{% elif n=='trash' %}<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>
+{% elif n=='list' %}<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+{% elif n=='scan' %}<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/>
+{% elif n=='tag' %}<path d="M3 12V4h8l10 10-8 8zM7.5 8h.01"/>
+{% elif n=='chart' %}<path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-3"/>
+{% elif n=='users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M17 4.5a3.5 3.5 0 010 7M22 20c0-2.5-1.5-4-4-5"/>
+{% elif n=='log' %}<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>
+{% elif n=='db' %}<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+{% elif n=='cog' %}<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>
+{% elif n=='shield' %}<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6zM9 12l2 2 4-4"/>
+{% elif n=='bell' %}<path d="M6 9a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6M10 19a2 2 0 004 0"/>
+{% elif n=='shieldcheck' %}<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/>
+{% elif n=='folder' %}<path d="M3 6a1 1 0 011-1h5l2 2h8a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/>
+{% elif n=='coin' %}<circle cx="12" cy="12" r="9"/><path d="M14.6 9.3c-.6-.8-1.6-1.3-2.7-1.3-1.6 0-2.7.8-2.7 2 0 3 5.6 1.4 5.6 4.2 0 1.2-1.2 2-2.8 2-1.2 0-2.2-.5-2.8-1.4M12 6.5V8M12 16v1.5"/>
+{% elif n=='clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>
+{% elif n=='alert' %}<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.4v.1"/>
+{% elif n=='bed' %}<path d="M3 18V7M3 14h18v4M21 14v-2.5A2.5 2.5 0 0018.5 9H11v5"/><circle cx="7" cy="11" r="1.6"/>
+{% elif n=='search' %}<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+{% elif n=='cart' %}<path d="M3 4h2.5l2 11h10.5l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>
+{% elif n=='clipboard' %}<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5h6v2.5H9zM8.5 12.5l2.2 2.2 4.3-4.6"/>
+{% elif n=='building' %}<path d="M4 21V5.5L12 3l8 2.5V21M2.5 21h19M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10.5 21v-4h3v4"/>
+{% elif n=='plus' %}<path d="M12 5v14M5 12h14"/>
+{% elif n=='arrow' %}<path d="M5 12h14M13 6l6 6-6 6"/>
+{% elif n=='trend' %}<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>{% endif %}</svg>
+{%- endmacro %}
+
+{% macro badge(v) -%}
+{%- set good=['Sent','Confirmed','Valid','Available','Excellent','Good','New','Completed','Asset Found','Closed','Low','Open','Recorded'] -%}
+{%- set warn=['Pending Approval','Returned','Approved','Queued','Staged','Fair','Under Maintenance','For Repair','Scheduled','Medium','In Progress','Asset Transferred','Asset Under Maintenance','Assigned','In Use'] -%}
+{%- set bad=['Failed','Rejected','Error','Poor','Damaged','Unserviceable','Missing','Lost','Asset Missing','Asset Damaged','Asset Not Serviceable','High','Critical','Cancelled','Voided'] -%}
+<span class="badge {% if v in good %}b-ok{% elif v in warn %}b-warn{% elif v in bad %}b-bad{% elif v in ['Retired','Disposed'] %}b-info{% endif %}"{% if v in bad %} title="Needs attention"{% endif %}>{{ v }}</span>
+{%- endmacro %}
+
+{% macro pager(page,pages,endpoint,qs) -%}
+{% if pages>1 %}<nav class="pager" aria-label="Pages">
+{% if page>1 %}<a href="{{ url_with(endpoint, qs, page=page-1) }}">Previous</a>{% endif %}
+{% for p in range(1,pages+1) %}{% if p==page %}<span class="cur">{{p}}</span>{% elif p<=2 or p>pages-2 or (p-page)|abs<=2 %}<a href="{{ url_with(endpoint, qs, page=p) }}">{{p}}</a>{% elif (p-page)|abs==3 %}<span>…</span>{% endif %}{% endfor %}
+{% if page<pages %}<a href="{{ url_with(endpoint, qs, page=page+1) }}">Next</a>{% endif %}</nav>{% endif %}
+{%- endmacro %}
+
+{% macro opts(items, sel, key='id', label='name', blank='') -%}
+{% if blank!=None %}<option value="">{{ blank }}</option>{% endif %}
+{% for i in items %}<option value="{{ i[key] }}" {% if sel|string==i[key]|string %}selected{% endif %}>{{ i[label] }}</option>{% endfor %}
+{%- endmacro %}
+
+{% macro lopts(items, sel, blank='') -%}
+{% if blank!=None %}<option value="">{{ blank }}</option>{% endif %}
+{% for i in items %}<option {% if sel==i %}selected{% endif %}>{{ i }}</option>{% endfor %}
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}

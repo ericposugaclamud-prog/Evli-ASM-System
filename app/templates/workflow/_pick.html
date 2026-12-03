@@ -1,0 +1,2 @@
+<div class="field full"><label class="req" for="asset">Asset</label><input id="asset" name="asset" list="assetlist" value="{{ pre }}" placeholder="Type or scan the Asset ID" required autocomplete="off">
+<datalist id="assetlist">{% for c in choices %}<option value="{{ c.asset_id }}">{{ c.name }}</option>{% endfor %}</datalist></div>

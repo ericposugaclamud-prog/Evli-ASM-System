@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from '_macros.html' import lopts, csrf %}{% block title %}Maintenance - {% endblock %}{% block body %}
+{% set v = mt or {} %}<div class="head"><div><h1>{{ 'Update ' ~ v.maint_no if edit else 'Log maintenance or repair' }}</h1><p>{% if edit %}{{ v.code }} {{ v.aname }}{% else %}"In Progress" marks the asset as under maintenance until the job is completed or cancelled.{% endif %}</p></div></div>
+<form method="post" class="card">{{ csrf() }}<div class="form">{% if not edit %}{% include 'workflow/_pick.html' %}{% endif %}
+<div class="field"><label for="maint_type">Type</label><select id="maint_type" name="maint_type">{{ lopts(types, v.maint_type or 'Corrective', None) }}</select></div>
+<div class="field"><label for="status">Status</label><select id="status" name="status">{{ lopts(mstatuses, v.status or 'Scheduled', None) }}</select></div>
+<div class="field"><label for="maint_date">Maintenance date</label><input id="maint_date" type="date" name="maint_date" value="{{ v.maint_date or today }}"></div>
+<div class="field"><label for="completion_date">Completion date</label><input id="completion_date" type="date" name="completion_date" value="{{ v.completion_date or '' }}"></div>
+<div class="field"><label for="provider">Service provider</label><input id="provider" name="provider" value="{{ v.provider or '' }}"></div>
+<div class="field"><label for="technician">Technician</label><input id="technician" name="technician" value="{{ v.technician or '' }}"></div>
+<div class="field"><label for="cost">Cost (PHP)</label><input id="cost" name="cost" inputmode="decimal" value="{{ v.cost if v.cost is not none else '' }}"></div>
+<div class="field"><label for="repeat_days">Repeat every (days)</label><input id="repeat_days" name="repeat_days" inputmode="numeric" value="{{ v.repeat_days or '' }}"><small>Preventive reminder: schedules the next job when this one is completed.</small></div>
+<div class="field full"><label for="problem">Problem / work description</label><textarea id="problem" name="problem">{{ v.problem or '' }}</textarea></div>
+<div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" name="remarks">{{ v.remarks or '' }}</textarea></div></div>
+<div class="actions"><button class="btn">Save</button><a class="btn alt" href="{{ url_for('workflow.maintenance') }}">Cancel</a></div></form>{% endblock %}

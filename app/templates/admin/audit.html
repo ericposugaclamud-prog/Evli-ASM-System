@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from '_macros.html' import pager %}{% block title %}Audit trail - {% endblock %}{% block body %}
+<div class="head"><div><h1>Audit trail</h1><p>Read-only and hash-chained. {{ total }} entries.{% if chain %} Chain check: <b>{{ chain }}</b>.{% endif %}</p></div>
+<div class="actions"><a class="btn alt" href="{{ url_with('admin.audit_view', qs, verify=1) }}">Verify integrity</a><a class="btn alt" href="{{ url_with('admin.audit_view', qs, format='csv') }}">Export CSV</a></div></div>
+<form class="card"><div class="filters"><div class="field"><label for="f1_user">User</label><input id="f1_user" name="user" value="{{ args.get('user','') }}"></div>
+<div class="field"><label for="f2_module">Module</label><select id="f2_module" name="module"><option value="">Any</option>{% for m in modules %}<option {{ 'selected' if args.get('module')==m }}>{{ m }}</option>{% endfor %}</select></div>
+<div class="field"><label for="f3_action">Action</label><input id="f3_action" name="action" value="{{ args.get('action','') }}"></div><div class="field"><label for="f4_q">Record / details</label><input id="f4_q" name="q" value="{{ args.get('q','') }}"></div>
+<div class="field"><label for="f5_date_from">From</label><input id="f5_date_from" type="date" name="date_from" value="{{ args.get('date_from','') }}"></div><div class="field"><label for="f6_date_to">To</label><input id="f6_date_to" type="date" name="date_to" value="{{ args.get('date_to','') }}"></div>
+<div class="field"><button class="btn">Filter</button></div></div></form>
+<div class="tablewrap"><table><thead><tr><th>Time</th><th>User</th><th>Module</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="nowrap">{{ r.ts }}</td><td>{{ r.user|nz }}</td><td>{{ r.module }}</td><td>{{ r.action }}</td><td>{{ r.record|nz }}</td><td class="small">{{ r.details|nz }}</td></tr>{% else %}<tr><td colspan="6" class="empty">No entries.</td></tr>{% endfor %}</tbody></table></div>{{ pager(page,pages,'admin.audit_view',qs) }}{% endblock %}

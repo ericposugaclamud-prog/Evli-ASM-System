@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Record Item - {% endblock %}
+{% macro row(r, n) %}<fieldset class="prow"><legend>Item <span class="rown">{{ n }}</span></legend><div class="form">
+<div class="field full"><label>Item name (becomes the asset name) *<input aria-label="Item name" name="item_name" value="{{ r.item_name }}" maxlength="200"></label></div>
+<div class="field"><label>Category *<select aria-label="Category" name="category"><option value="">Select...</option>{% for c in m.categories %}<option {{ 'selected' if r.category==c.name }}>{{ c.name }}</option>{% endfor %}</select></label></div>
+<div class="field"><label>Quantity *<input aria-label="Quantity" name="quantity" type="number" min="1" max="1000" value="{{ r.quantity }}" inputmode="numeric"></label><small>One asset per unit, each with its own inventory number.</small></div>
+<div class="field"><label>Unit cost (PHP) *<input aria-label="Unit cost" name="unit_cost" inputmode="decimal" value="{{ r.unit_cost }}"></label></div>
+<div class="field"><label>Brand<input aria-label="Brand" name="brand" value="{{ r.brand }}"></label></div>
+<div class="field"><label>Model<input aria-label="Model" name="model" value="{{ r.model }}"></label></div>
+<div class="field"><label>Warranty expiry<input aria-label="Warranty expiry date" name="warranty_expiry" type="date" value="{{ r.warranty_expiry }}"></label></div>
+<div class="field full"><label>Serial numbers (optional; exactly one per unit, separated by ; or a new line)<textarea aria-label="Serial numbers" name="serials" rows="2">{{ r.serials }}</textarea></label></div>
+<div class="field"><label>Description<input aria-label="Description" name="description" value="{{ r.description }}"></label></div>
+<div class="field"><label>Remarks<input aria-label="Line remarks" name="line_remarks" value="{{ r.remarks }}"></label></div></div>
+<button type="button" class="btn alt sm rm-row">Remove this item</button></fieldset>{% endmacro %}
+{% block body %}
+<div class="head"><div><h1>Record Item</h1><p>Enter what was bought. When you save, every unit becomes an asset with an automatically generated inventory number and is added to the department's inventory. The department's administrator then updates the status and assigns a location or room.</p></div><a class="btn alt" href="{{ url_for('purchases.import_index') }}">Bulk import instead</a></div>
+<form method="post" enctype="multipart/form-data">{{ csrf() }}
+<fieldset><legend>Purchase details</legend><div class="form">
+<div class="field"><label class="req" for="supplier">Supplier</label><input id="supplier" name="supplier" list="supList" value="{{ h.get('supplier','') }}" required maxlength="200"><datalist id="supList">{% for s in suppliers %}<option value="{{ s }}">{% endfor %}</datalist></div>
+<div class="field"><label class="req" for="purchase_date">Purchase date</label><input id="purchase_date" type="date" name="purchase_date" value="{{ h.get('purchase_date','') }}" required></div>
+<div class="field">{% if fixed %}<span class="lbl" id="deptlbl">Department</span><div class="static" aria-labelledby="deptlbl"><b>{{ fixed[1] }}</b></div><small>Your assigned department. The items are added to its inventory.</small>
+{% else %}<label class="req" for="department_id">Department that receives the items</label><select id="department_id" name="department_id" required><option value="">Select...</option>{% for dp in m.departments %}<option value="{{ dp.id }}" {{ 'selected' if h.get('department_id','')|string==dp.id|string }}>{{ dp.name }}</option>{% endfor %}</select>{% endif %}</div>
+<div class="field"><label for="po_no">PO number</label><input id="po_no" name="po_no" value="{{ h.get('po_no','') or '' }}" maxlength="60"></div>
+<div class="field"><label for="invoice_no">Invoice / delivery receipt no.</label><input id="invoice_no" name="invoice_no" value="{{ h.get('invoice_no','') or '' }}" maxlength="60"></div>
+<div class="field full"><label for="remarks">Remarks</label><input id="remarks" name="remarks" value="{{ h.get('remarks','') or '' }}"></div>
+<div class="field full"><label for="files">Invoice, PO or delivery receipt (optional)</label><input id="files" type="file" name="files" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"><small>Images, PDF, Word, Excel - up to 10 MB each.</small></div></div></fieldset>
+<div id="rows">{% for r in rows %}{{ row(r, loop.index) }}{% endfor %}</div>
+<template id="rowTpl">{{ row({'item_name':'','category':'','brand':'','model':'','quantity':'1','unit_cost':'','serials':'','warranty_expiry':'','department':'','description':'','remarks':''}, 0) }}</template>
+<div class="actions"><button type="button" class="btn alt" id="addRow">Add another item</button><button class="btn" data-confirm="Record this purchase? The system will create the assets and their inventory numbers now.">Save purchase and create inventory numbers</button><a class="btn alt" href="{{ url_for('purchases.index') }}">Cancel</a></div></form>{% endblock %}
+{% block scripts %}<script nonce="{{ csp_nonce }}">(function(){var rows=document.getElementById('rows'),tpl=document.getElementById('rowTpl');
+function renum(){rows.querySelectorAll('.prow').forEach(function(r,i){r.querySelector('.rown').textContent=i+1;});}
+document.getElementById('addRow').addEventListener('click',function(){rows.appendChild(tpl.content.cloneNode(true));renum();var l=rows.querySelectorAll('.prow');l[l.length-1].querySelector('input').focus();});
+rows.addEventListener('click',function(e){if(e.target.classList.contains('rm-row')){var all=rows.querySelectorAll('.prow');if(all.length>1){e.target.closest('.prow').remove();renum();}}});})();</script>{% endblock %}

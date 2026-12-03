@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, csrf %}{% block title %}Add rooms by range - {% endblock %}{% block body %}
+<div class="tabs">{% for k,sp in masters.items() %}<a href="{{ url_for('admin.masters', kind=k) }}">{{ sp.title }}</a>{% endfor %}<a class="on" href="{{ url_for('rooms.master') }}" aria-current="page">Room Master</a></div>
+<div class="head"><div><h1>Add rooms by range</h1><p>Create many rooms in one step, for example <b>floor 2, rooms 202 to 219</b> (18 rooms). Room numbers that already exist are skipped and never changed.</p></div><a class="btn alt" href="{{ url_for('rooms.master') }}">Room Master</a></div>
+<form method="post" class="card" style="max-width:760px">{{ csrf() }}<div class="form">
+<div class="field"><label class="req" for="floor">Floor</label><input id="floor" name="floor" value="{{ f.get('floor','') }}" required maxlength="20"><small>For example 2, G or B1. Room summaries are grouped by this.</small></div>
+<div class="field"><label for="building">Building (optional)</label><input id="building" name="building" value="{{ f.get('building','') or '' }}" maxlength="60"></div>
+<div class="field"><label class="req" for="start">First room number</label><input id="start" name="start" type="number" min="0" value="{{ f.get('start','') }}" required inputmode="numeric"></div>
+<div class="field"><label class="req" for="end">Last room number</label><input id="end" name="end" type="number" min="0" value="{{ f.get('end','') }}" required inputmode="numeric"></div>
+<div class="field"><label for="prefix">Prefix (optional)</label><input id="prefix" name="prefix" value="{{ f.get('prefix','') or '' }}" maxlength="8"><small>For example A- gives A-202.</small></div>
+<div class="field"><label for="suffix">Suffix (optional)</label><input id="suffix" name="suffix" value="{{ f.get('suffix','') or '' }}" maxlength="8"></div>
+<div class="field"><label for="room_type_id">Room type</label><select id="room_type_id" name="room_type_id">{{ opts(L.types, f.get('room_type_id',''), blank='-') }}</select></div>
+<div class="field"><label for="status_id">Room status</label><select id="status_id" name="status_id">{{ opts(L.statuses, f.get('status_id',''), blank='-') }}</select></div>
+<div class="field"><label for="department_id">Department (optional)</label><select id="department_id" name="department_id">{{ opts(L.depts, f.get('department_id',''), blank='-') }}</select></div></div>
+<div class="actions"><button class="btn" data-confirm="Create these rooms?">Create rooms</button><a class="btn alt" href="{{ url_for('rooms.master') }}">Cancel</a></div></form>{% endblock %}

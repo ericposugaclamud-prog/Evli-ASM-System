@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}Data quality - {% endblock %}{% block body %}
+<div class="head"><div><h1>Data quality</h1><p>Checks the register for gaps and contradictions. Nothing is changed automatically: open a finding, fix the record, or note why it is acceptable.</p></div></div>
+<div class="kpis" role="list"><div class="kpi" role="listitem"><b>{{ s.score }}%</b><span>Assets with no open finding</span></div><div class="kpi {{ 'warn' if s.with_issues }}" role="listitem"><b>{{ s.with_issues }}</b><span>Assets needing attention</span></div><div class="kpi" role="listitem"><b>{{ s.total }}</b><span>Active assets you can see</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Check</th><th>Severity</th><th>Why it matters</th><th>Open</th></tr></thead><tbody>
+{% for c in cards %}<tr><td><a href="{{ url_for('quality.rule', key=c.key) }}"><b>{{ c.title }}</b></a></td><td><span class="badge {{ {'high':'b-bad','medium':'b-warn'}.get(c.severity,'') }}">{{ c.severity|capitalize }}</span></td><td class="small">{{ c.why }}<br><span class="muted">{{ c.fix }}</span></td>
+<td>{% if c.n %}<a class="btn alt sm" href="{{ url_for('quality.rule', key=c.key) }}">{{ c.n }} to review</a>{% else %}<span class="badge b-ok">None</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Factory reset - {% endblock %}{% block body %}
+<div class="head"><div><h1>Factory data reset</h1><p>Start the system again from a clean slate. Only a Super Administrator can do this.</p></div></div>
+<div class="flash warn" role="alert"><span><b>This permanently removes data.</b> A full backup is made automatically first and is kept in <b>Backup &amp; restore</b>, so a reset can still be undone by restoring that file. You will be asked to confirm twice and to enter your password again.</span></div>
+<form method="post" action="{{ url_for('admin.reset_review') }}" class="card dangercard">{{ csrf() }}
+<h2>1. Choose what to reset</h2>
+<div class="resetopt"><label><input type="radio" name="mode" value="data" checked> <b>Clear inventory data</b> <span class="badge b-warn">recommended</span></label>
+<p class="small muted">Removes every item and all transactions (assignments, transfers, room movements, inspections, maintenance, purchases, disposals, imports, attachments and the audit trail). <b>Keeps</b> user accounts and roles, settings and branding, and the master lists (departments, categories, locations, rooms, employees).</p>
+<p class="small">Currently holds <b>{{ data.total_items }}</b> item(s).</p></div>
+<div class="resetopt"><label><input type="radio" name="mode" value="full"> <b>Full factory reset</b> <span class="badge b-bad">everything</span></label>
+<p class="small muted">Removes <b>everything above plus</b> the master lists, rooms, employees, settings, branding and every user account except yours. Settings and the standard lists return to their first-install defaults.</p></div>
+<div class="field"><label><input type="checkbox" name="keep_numbering" value="1"> Keep asset numbering (do not restart at 000001)</label>
+<small>Leave this unticked for a true fresh start. Tick it if tags printed before the reset may still be in use, so new items never reuse an old inventory number.</small></div>
+<p class="small muted">After a reset, inventory tags printed before it no longer match any item (or may match a different new item if numbering restarts). Remove and reprint them.</p>
+<div class="field"><label><input type="checkbox" name="understand" value="1" required> I understand that the selected data will be permanently removed from the system.</label></div>
+<button class="btn danger">Continue to confirmation</button> <a class="btn alt" href="{{ url_for('main.dashboard') }}">Cancel</a>
+</form>{% endblock %}
