@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, csrf %}{% block title %}New transfer - {% endblock %}{% block body %}
+<div class="head"><div><h1>Transfer an asset</h1><p>Move between sites, buildings, floors, rooms, departments or people. Leave a field on "No change" to keep it.</p></div></div>
+<form method="post" class="card">{{ csrf() }}<div class="form">{% include 'workflow/_pick.html' %}
+<div class="field"><label for="location_id">New location</label><select id="location_id" name="location_id">{{ opts(m.locations, '', label='label', blank='No change') }}</select></div>
+<div class="field"><label for="department_id">New department</label><select id="department_id" name="department_id">{{ opts(m.departments, '', blank='No change') }}</select></div>
+<div class="field"><label for="employee_id">New accountable person</label><select id="employee_id" name="employee_id">{{ opts(m.employees, '', label='full_name', blank='No change') }}</select></div>
+<div class="field"><label for="date">Transfer date</label><input id="date" type="date" name="date" value="{{ today }}"></div>
+<div class="field"><label class="req" for="authorized_by">Authorized by</label><input id="authorized_by" name="authorized_by" value="{{ user_name }}" required></div>
+<div class="field"><label class="req" for="reason">Reason for transfer</label><input id="reason" name="reason" required></div>
+<div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" name="remarks"></textarea></div></div>
+<div class="actions"><button class="btn">Record transfer</button><a class="btn alt" href="{{ url_for('workflow.transfers') }}">Cancel</a></div></form>{% endblock %}

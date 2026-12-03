@@ -1,0 +1,39 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf, pager %}{% block title %}Security centre - {% endblock %}{% block body %}
+<div class="head"><div><h1>Security centre</h1><p>Sign-in activity, alerts, active sessions and permission changes. Last 24 hours unless stated.</p></div><a class="btn alt" href="{{ url_for('secadmin.settings') }}">Security settings</a></div>
+<div class="kpis" role="list" aria-label="Security summary">
+<a class="kpi" role="listitem" href="#events"><b>{{ kpi.ok }}</b><span>Successful sign-ins</span></a>
+<a class="kpi {{ 'warn' if kpi.fail }}" role="listitem" href="{{ url_for('secadmin.dashboard', type='login_failure') }}#events"><b>{{ kpi.fail }}</b><span>Failed sign-ins</span></a>
+<a class="kpi {{ 'warn' if kpi.locked }}" role="listitem" href="{{ url_for('secadmin.dashboard', type='login_locked') }}#events"><b>{{ kpi.locked }}</b><span>Lockouts</span></a>
+<a class="kpi {{ 'warn' if kpi.denied }}" role="listitem" href="{{ url_for('secadmin.dashboard', type='access_denied') }}#events"><b>{{ kpi.denied }}</b><span>Refused requests</span></a>
+<a class="kpi {{ 'bad' if kpi.open_alerts }}" role="listitem" href="#alerts"><b>{{ kpi.open_alerts }}</b><span>Open alerts</span></a>
+<a class="kpi" role="listitem" href="#sessions"><b>{{ kpi.sessions }}</b><span>Active sessions</span></a>
+<a class="kpi {{ 'warn' if kpi.suspended }}" role="listitem" href="#suspended"><b>{{ kpi.suspended }}</b><span>Suspended accounts</span></a>
+<a class="kpi {{ 'warn' if kpi.pending_mfa }}" role="listitem" href="#mfa"><b>{{ kpi.pending_mfa }}</b><span>Waiting to set up 2nd step</span></a></div>
+
+<section class="card" id="alerts" aria-labelledby="h-al"><h2 id="h-al">Unresolved alerts</h2>
+{% if paused %}<div class="flash warn" role="status">Sign-in currently paused for: {% for p in paused %}<b>{{ p.username }}</b> from {{ p.ip }} ({{ p.n }} failures){% if not loop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
+{% if alerts %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Alert</th><th>Account</th><th>Detail</th><th>Review</th></tr></thead><tbody>
+{% for a in alerts %}<tr><td class="small">{{ a.ts }}</td><td><span class="badge {{ 'b-bad' if a.severity in ['high','critical'] else 'b-warn' }}">{{ a.severity|capitalize }}</span> {{ labels.get(a.event_type, a.event_type) }}</td><td>{{ a.username|nz }}</td><td class="small">{{ a.detail }}</td>
+<td><form method="post" action="{{ url_for('secadmin.resolve_event', eid=a.id) }}" class="inline">{{ csrf() }}<input name="note" aria-label="Review note for alert {{ a.id }}" placeholder="What did you check?" required minlength="3" maxlength="500"><button class="btn alt sm">Mark reviewed</button></form></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="muted">No unresolved alerts.</p>{% endif %}</section>
+
+<section class="card" id="sessions" aria-labelledby="h-se"><h2 id="h-se">Active sessions and devices</h2><div class="tablewrap"><table><thead><tr><th>User</th><th>Device</th><th>Address</th><th>Signed in</th><th>Last active</th><th></th></tr></thead><tbody>
+{% for s in sessions %}<tr><td><a href="{{ url_for('secadmin.user_security', uid=s.user_id) }}">{{ s.username }}</a><br><span class="small muted">{{ roles.get(s.role, s.role) }}</span></td><td>{{ device_label(s.user_agent) }}</td><td>{{ s.ip }}</td><td class="small">{{ s.created_at }}</td><td class="small">{{ s.last_seen }}</td>
+<td><form method="post" action="{{ url_for('secadmin.revoke_session', sid=s.id) }}">{{ csrf() }}<button class="btn alt sm" data-confirm="Sign this device out now?">Revoke</button></form></td></tr>{% else %}<tr><td colspan="6" class="muted">No active sessions.</td></tr>{% endfor %}</tbody></table></div></section>
+
+<div class="grid2"><section class="card" id="suspended" aria-labelledby="h-su"><h2 id="h-su">Suspended accounts</h2>
+{% for s in suspended %}<p><a href="{{ url_for('secadmin.user_security', uid=s.id) }}"><b>{{ s.username }}</b></a> since {{ s.suspended_at }}<br><span class="small muted">{{ s.suspended_reason }}</span></p>{% else %}<p class="muted">None.</p>{% endfor %}</section>
+<section class="card" id="mfa" aria-labelledby="h-mf"><h2 id="h-mf">Second sign-in step</h2><p>{{ kpi.mfa_on }} of {{ kpi.users }} active accounts use an authenticator.</p>
+{% for u in pending_mfa %}<p><a href="{{ url_for('secadmin.user_security', uid=u.id) }}">{{ u.username }}</a> <span class="small muted">({{ roles.get(u.role, u.role) }}) must enrol at next sign-in</span></p>{% else %}<p class="muted">Everyone who needs it has enrolled.</p>{% endfor %}</section></div>
+
+<section class="card" id="events" aria-labelledby="h-ev"><h2 id="h-ev">Security events</h2>
+<form class="filters" method="get" action="#events" role="search"><label for="f-type">Type</label><select id="f-type" name="type"><option value="">All</option>{% for k,v in labels.items() %}<option value="{{ k }}" {{ 'selected' if qs.get('type')==k }}>{{ v }}</option>{% endfor %}</select>
+<label for="f-sev">Severity</label><select id="f-sev" name="severity"><option value="">All</option>{% for s in ['info','low','medium','high','critical'] %}<option {{ 'selected' if qs.get('severity')==s }}>{{ s }}</option>{% endfor %}</select>
+<label for="f-user">Account</label><input id="f-user" name="user" value="{{ qs.get('user','') }}"><label for="f-from">From</label><input id="f-from" type="date" name="date_from" value="{{ qs.get('date_from','') }}"><label for="f-to">To</label><input id="f-to" type="date" name="date_to" value="{{ qs.get('date_to','') }}"><button class="btn sm">Filter</button></form>
+<div class="tablewrap"><table><thead><tr><th>When</th><th>Event</th><th>Severity</th><th>Account</th><th>Address</th><th>Detail</th></tr></thead><tbody>
+{% for e in events %}<tr><td class="small">{{ e.ts }}</td><td>{{ labels.get(e.event_type, e.event_type) }}</td><td><span class="badge {{ 'b-bad' if e.severity in ['high','critical'] else ('b-warn' if e.severity in ['medium','low'] else '') }}">{{ e.severity }}</span></td><td>{{ e.username|nz }}{% if e.actor %}<br><span class="small muted">by {{ e.actor }}</span>{% endif %}</td><td class="small">{{ e.ip|nz }}</td><td class="small">{{ e.detail|nz }}{% if e.resolved_at %}<br><span class="muted">Reviewed by {{ e.resolved_by }}: {{ e.resolution_note }}</span>{% endif %}</td></tr>{% else %}<tr><td colspan="6" class="muted">No events match.</td></tr>{% endfor %}</tbody></table></div>{{ pager(page, pages, 'secadmin.dashboard', qs) }}</section>
+
+<div class="grid2"><section class="card" aria-labelledby="h-pc"><h2 id="h-pc">Permission and role changes</h2><div class="tablewrap"><table><thead><tr><th>When</th><th>By</th><th>Change</th></tr></thead><tbody>
+{% for p in perm_hist %}<tr><td class="small">{{ p.ts }}</td><td>{{ p.actor }}</td><td class="small"><b>{{ p.change_type }}</b> - {{ p.target_name }}<br><span class="muted">{{ p.detail }}</span></td></tr>{% else %}<tr><td colspan="3" class="muted">No changes recorded.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card" aria-labelledby="h-ad"><h2 id="h-ad">Administrative activity</h2><div class="tablewrap"><table><thead><tr><th>When</th><th>By</th><th>Action</th></tr></thead><tbody>
+{% for a in admin_acts %}<tr><td class="small">{{ a.ts }}</td><td>{{ a.user }}</td><td class="small"><b>{{ a.action }}</b> {{ a.record }}<br><span class="muted">{{ a.details }}</span></td></tr>{% endfor %}</tbody></table></div><p class="small"><a href="{{ url_for('admin.audit_view') }}">Open the full audit trail</a></p></section></div>{% endblock %}

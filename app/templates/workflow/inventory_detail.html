@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% from '_macros.html' import badge, opts, lopts, csrf %}{% block title %}{{ s.name }} - {% endblock %}{% block body %}
+<div class="head"><div><h1>{{ s.name }}</h1><p>{{ badge(s.status) }} &middot; {{ s.loc or 'All locations' }} &middot; {{ s.dept or 'All departments' }} &middot; started {{ s.created_at }}</p></div>
+<div class="actions"><a class="btn alt" href="{{ url_for('workflow.inventory_export', sid=s.id) }}">Export CSV</a></div></div>
+<div class="stats">{% for l,k,v in [('Expected','expected',''),('Found','found','found'),('Missing','missing','missing'),('Unexpected','unexpected','unexpected'),('Damaged','damaged','damaged'),('Location mismatch','loc_disc','location'),('Accountability mismatch','acc_disc','accountability'),('Condition mismatch','cond_disc','condition')] %}
+<a class="stat {{ 'bad' if k in ['missing','damaged'] and sm[k] }}" href="{{ url_for('workflow.inventory_detail', sid=s.id, view=v or 'all') }}"><b>{{ sm[k] }}</b><span>{{ l }}</span></a>{% endfor %}</div>
+{% if s.status=='Open' and can('inventory') %}<section class="card"><h2>Scan or enter an asset</h2>
+<form method="post" action="{{ url_for('workflow.inventory_scan', sid=s.id) }}" id="scanForm">{{ csrf() }}<div class="form">
+<div class="field"><label for="code">Asset ID / scanned code</label><input id="code" name="code" autofocus autocomplete="off" required></div>
+<div class="field"><label for="f1_condition">Condition seen</label><select id="f1_condition" name="condition">{{ lopts(conds, '', 'Not checked') }}</select></div>
+<div class="field"><label for="f2_location_id">Found at</label><select id="f2_location_id" name="location_id">{{ opts(m.locations, s.scan_location_id, label='label', blank='Session default') }}</select></div>
+<div class="field"><label for="f3_employee_id">Held by</label><select id="f3_employee_id" name="employee_id">{{ opts(m.employees, '', label='full_name', blank='Not checked') }}</select></div></div>
+<div class="actions"><button class="btn gold">Mark found</button><button type="button" class="btn alt" id="cam">Use camera</button><button type="button" class="btn alt" id="camStop" style="display:none">Stop camera</button></div>
+<video id="v" style="display:none;margin-top:.6rem" muted></video><p id="cmsg" class="small muted"></p></form></section>{% endif %}
+<div class="tabs">{% for v,l in [('all','All'),('found','Found'),('missing','Missing'),('unexpected','Unexpected'),('location','Location'),('accountability','Accountability'),('condition','Condition'),('damaged','Damaged')] %}<a class="{{ 'on' if view==v }}" href="{{ url_for('workflow.inventory_detail', sid=s.id, view=v) }}">{{ l }}</a>{% endfor %}</div>
+<div class="tablewrap"><table><thead><tr><th>Asset</th><th>Expected</th><th>Found</th><th>Condition</th><th></th></tr></thead><tbody>
+{% for i in items %}<tr><td><a href="{{ url_for('assets.detail', key=i.code) }}"><b>{{ i.code }}</b></a> {{ i.aname }}{% if not i.expected %} <span class="badge b-warn">unexpected</span>{% endif %}</td>
+<td class="small">{{ i.expl or '-' }}<br>{{ i.expe or '-' }}<br>{{ i.exp_condition or '-' }}</td>
+<td>{% if i.found %}<span class="badge b-ok">found</span> <span class="small muted">{{ i.found_at }} {{ i.found_by }}</span><br><span class="small {{ 'b-bad' if i.foundl and i.foundl!=i.expl }}">{{ i.foundl or '' }}{% if i.founde %} &middot; {{ i.founde }}{% endif %}</span>{% else %}<span class="badge b-bad">not found</span>{% endif %}</td>
+<td>{{ badge(i.found_condition) if i.found_condition }}</td>
+<td>{% if i.found and s.status=='Open' and can('inventory') %}<form method="post" action="{{ url_for('workflow.inventory_unfound', sid=s.id, iid=i.id, view=view) }}" data-confirm="Undo this scan?">{{ csrf() }}<button class="link small">undo</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Nothing in this view.</td></tr>{% endfor %}</tbody></table></div>
+{% if s.status=='Open' and can('inventory') %}<form method="post" action="{{ url_for('workflow.inventory_close', sid=s.id) }}" class="card" style="margin-top:1rem" data-confirm="Close this session? Scanning will stop. Closed sessions are kept as history.">{{ csrf() }}
+<label><input type="checkbox" name="flag_missing" value="1"> Also set the {{ sm.missing }} unfound asset(s) to status "Missing"</label><button class="btn danger" style="margin-top:.6rem">Close session</button></form>{% endif %}
+{% endblock %}{% block scripts %}{% if s.status=='Open' %}<script nonce="{{ csp_nonce }}">
+var f=document.getElementById('scanForm'),code=document.getElementById('code'),stop=null,busy=false;
+function send(v){if(busy)return;busy=true;var fd=new FormData(f);fd.set('code',v);
+fetch(f.action,{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'},credentials:'same-origin'}).then(function(r){return r.json();})
+.then(function(j){toast(j.message,!j.ok);busy=false;if(j.ok&&!stop){setTimeout(function(){location.reload();},700);}}).catch(function(){toast('Network error',true);busy=false;});}
+document.getElementById('cam')&&document.getElementById('cam').addEventListener('click',function(){stop=window.startScanner(document.getElementById('v'),send,document.getElementById('cmsg'));if(stop){this.style.display='none';document.getElementById('camStop').style.display='';}});
+document.getElementById('camStop')&&document.getElementById('camStop').addEventListener('click',function(){if(stop)stop();stop=null;this.style.display='none';document.getElementById('cam').style.display='';location.reload();});
+</script>{% endif %}{% endblock %}

@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Reports - {% endblock %}{% block body %}
+<div class="head"><div><h1>Reports</h1><p>All reports read live data and export to PDF, Excel and CSV.</p></div></div>
+<div class="grid g2">{% for g,items in groups.items() %}<section class="card"><h2>{{ g }} reports</h2><ul class="hist">{% for k,t,f in items %}<li><a href="{{ url_for('reports.run', key=k) }}">{{ t }}</a></li>{% endfor %}</ul></section>{% endfor %}</div>{% endblock %}

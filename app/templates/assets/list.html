@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% from '_macros.html' import badge, pager, opts, lopts %}{% block title %}Assets - {% endblock %}{% block body %}
+<div class="head"><div><h1>Assets</h1><p>{{ total }} record{{ '' if total==1 else 's' }} match.</p></div>
+<div class="actions">{% if can('asset_write') and direct_entry %}<a class="btn" href="{{ url_for('assets.new') }}">Register asset</a>{% endif %}{% if can('purchase') %}<a class="btn" href="{{ url_for('purchases.new') }}">Record Item</a>{% endif %}
+{% if can('reports') %}<a class="btn alt" href="{{ url_with('reports.run', qs, key='register', format='xlsx') }}">Export Excel</a><a class="btn alt" href="{{ url_with('reports.run', qs, key='register', format='csv') }}">CSV</a>{% endif %}
+{% if can('tags') %}<a class="btn alt" href="{{ url_with('assets.tags', qs) }}">Print tags</a>{% endif %}</div></div>
+<form method="get" class="card"><div class="filters">
+<div class="field" style="grid-column:span 2"><label for="q">Search</label><input id="q" name="q" value="{{ args.get('q','') }}" placeholder="ID, property no., name, serial, person, location…"></div>
+<div class="field"><label for="f1_status">Status</label><select id="f1_status" name="status">{{ lopts(statuses, args.get('status',''), 'Any') }}</select></div>
+<div class="field"><label for="f2_condition">Condition</label><select id="f2_condition" name="condition">{{ lopts(conditions, args.get('condition',''), 'Any') }}</select></div>
+<div class="field"><label for="f3_category_id">Category</label><select id="f3_category_id" name="category_id">{{ opts(m.categories, args.get('category_id',''), blank='Any') }}</select></div>
+<div class="field"><label for="f4_department_id">Department</label><select id="f4_department_id" name="department_id">{{ opts(m.departments, args.get('department_id',''), blank='Any') }}</select></div>
+<div class="field"><label for="f5_location_id">Location</label><select id="f5_location_id" name="location_id">{{ opts(m.locations, args.get('location_id',''), label='label', blank='Any') }}</select></div>
+<div class="field"><label for="f6_employee_id">Accountable person</label><select id="f6_employee_id" name="employee_id">{{ opts(m.employees, args.get('employee_id',''), label='full_name', blank='Any') }}</select></div>
+<div class="field"><label for="f7_acquired_from">Acquired from</label><input id="f7_acquired_from" type="date" name="acquired_from" value="{{ args.get('acquired_from','') }}"></div>
+<div class="field"><label for="f8_acquired_to">Acquired to</label><input id="f8_acquired_to" type="date" name="acquired_to" value="{{ args.get('acquired_to','') }}"></div>
+<div class="field"><label for="f9_inspection">Inspection</label><select id="f9_inspection" name="inspection"><option value="">Any</option><option value="pending" {{ 'selected' if args.get('inspection')=='pending' }}>Pending / overdue</option><option value="never" {{ 'selected' if args.get('inspection')=='never' }}>Never inspected</option><option value="inspected" {{ 'selected' if args.get('inspection')=='inspected' }}>Inspected</option></select></div>
+<div class="field"><label><input type="checkbox" name="show_archived" value="1" {{ 'checked' if args.get('show_archived')=='1' }}> Include archived</label></div>
+<div class="field actions"><button class="btn">Apply</button><a class="btn alt" href="{{ url_for('assets.listing') }}">Reset</a></div></div></form>
+<div class="tablewrap"><table><thead><tr>
+{% macro th(key,label) %}<th><a href="{{ url_with('assets.listing', qs, sort=key, dir=('desc' if sort==key and direction=='ASC' else 'asc')) }}">{{ label }}{% if sort==key %} {{ '▲' if direction=='ASC' else '▼' }}{% endif %}</a></th>{% endmacro %}
+{{ th('asset_id','Asset ID') }}{{ th('name','Name') }}{{ th('category','Category') }}{{ th('accountable','Accountable') }}{{ th('location','Location') }}{{ th('condition','Condition') }}{{ th('status','Status') }}<th class="num">{{ 'Cost (PHP)' }}</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="nowrap"><a href="{{ url_for('assets.detail', key=a.asset_id) }}"><b>{{ a.asset_id }}</b></a>{% if a.archived %} <span class="badge">archived</span>{% endif %}<br><span class="small muted">{{ a.property_no if a.property_no!=a.asset_id }}</span></td>
+<td>{{ a.name }}<br><span class="small muted">{{ a.brand|nz }} {{ a.model|nz }}{% if a.serial_no %} &middot; S/N {{ a.serial_no }}{% endif %}{% if a.cpu or a.ram or a.rom %}<br>{{ a.cpu|nz }}{% if a.ram %} &middot; {{ a.ram }} RAM{% endif %}{% if a.rom %} &middot; {{ a.rom }}{% if a.rom_type %} {{ a.rom_type }}{% endif %}{% endif %}{% endif %}</span></td>
+<td>{{ a.category|nz }}</td><td>{{ a.accountable|nz }}<br><span class="small muted">{{ a.department|nz }}</span></td><td>{{ a.location|nz }}</td>
+<td>{{ badge(a.condition) }}</td><td>{{ badge(a.status) }}</td><td class="num">{{ a.value|money }}</td></tr>
+{% else %}<tr><td colspan="8"><div class="empty">No assets match. {% if can('purchase') %}<a href="{{ url_for('purchases.new') }}">Record the first purchase</a>.{% endif %}</div></td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page,pages,'assets.listing',qs) }}{% endblock %}

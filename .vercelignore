@@ -1,0 +1,25 @@
+# Never uploaded to Vercel: real data, keys, backups, Windows tools, tests and notes.
+# Patterns start with "/" so they match only in the project root (app/templates/reports must stay).
+/database/
+/backups/
+/uploads/
+/reports/
+/logs/
+/caddy/
+/https/
+/tests/
+/docs/
+/scripts/
+/*.bat
+/*.txt
+!/requirements.txt
+/*.md
+/.git
+__pycache__
+*.pyc
+secret.key
+mail.key
+*.db
+*.db-wal
+*.db-shm
+!/seed/evli.db

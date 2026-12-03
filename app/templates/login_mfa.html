@@ -1,0 +1,9 @@
+{% from '_macros.html' import csrf %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Second step - {{ brand_name }}</title><link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% if theme_css %}<style>{{ theme_css|safe }}</style>{% endif %}</head><body>
+<div class="login"><div class="art"><div class="lock"><img src="{{ url_for('static', filename='img/logo-light.svg') }}" alt="" width="64" height="67"><span><b>EVLI</b><small>{{ brand_name|replace('EVLI ', '', 1) }}</small></span></div>
+<div><p class="tagline">One more step.</p><p class="art-sub">Your role requires a second check to protect the property's records.</p></div><small class="art-foot">{{ brand_name }} &middot; v{{ app_version }}</small></div>
+<main class="formside"><form method="post" novalidate><h1>Second step</h1><p class="muted">Signing in as <b>{{ u.username }}</b>. Open your authenticator app and enter the 6-digit code.</p>
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for c,m in msgs %}<div class="flash {{ c }}" role="alert">{{ m }}</div>{% endfor %}{% endwith %}
+{{ csrf() }}<div class="field"><label for="code">Authenticator code or recovery code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="12" aria-describedby="codehelp"><p class="help small muted" id="codehelp">Lost your phone? Type one of your single-use recovery codes (like <code>ab12-cd34</code>) instead.</p></div>
+<button class="btn btn-block">Verify and sign in</button><p class="small"><a href="{{ url_for('auth.login') }}">Cancel and start again</a></p></form></main></div></body></html>

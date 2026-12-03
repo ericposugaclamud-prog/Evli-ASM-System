@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, csrf %}{% block title %}New inventory session - {% endblock %}{% block body %}
+<div class="head"><div><h1>New inventory session</h1><p>The expected list is taken from the register right now.</p></div></div>
+<form method="post" class="card">{{ csrf() }}<div class="form"><div class="field full"><label class="req" for="name">Session name</label><input id="name" name="name" required placeholder="Annual count 2026 - Admin Office"></div>
+<div class="field"><label for="scope_location_id">Scope: location</label><select id="scope_location_id" name="scope_location_id">{{ opts(m.locations, '', label='label', blank='All locations') }}</select></div>
+<div class="field"><label for="scope_department_id">Scope: department</label><select id="scope_department_id" name="scope_department_id">{{ opts(m.departments, '', blank='All departments') }}</select></div>
+<div class="field"><label for="scan_location_id">Where scanning takes place</label><select id="scan_location_id" name="scan_location_id">{{ opts(m.locations, '', label='label', blank='Same as scope location') }}</select><small>Items found somewhere else are flagged as location discrepancies.</small></div>
+<div class="field full"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div></div>
+<div class="actions"><button class="btn">Create session</button><a class="btn alt" href="{{ url_for('workflow.inventory') }}">Cancel</a></div></form>{% endblock %}

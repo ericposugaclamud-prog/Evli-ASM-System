@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, lopts, csrf %}{% block title %}New inspection - {% endblock %}{% block body %}
+<div class="head"><div><h1>Inspection and physical verification</h1><p>Filed reports are permanent; later inspections add to the history.</p></div></div>
+<form method="post" enctype="multipart/form-data">{{ csrf() }}
+<fieldset><legend>Asset and inspector</legend><div class="form">{% include 'workflow/_pick.html' %}
+<div class="field"><label for="inspection_date">Inspection date</label><input id="inspection_date" type="date" name="inspection_date" value="{{ form.get('inspection_date') or today }}"></div>
+<div class="field"><label class="req" for="inspector_name">Inspector name</label><input id="inspector_name" name="inspector_name" value="{{ form.get('inspector_name') or user.full_name }}" required></div>
+<div class="field"><label for="inspector_position">Inspector position</label><input id="inspector_position" name="inspector_position" value="{{ form.get('inspector_position') or user.position or '' }}"></div>
+<div class="field"><label for="office">Department / office</label><input id="office" name="office" value="{{ form.get('office','') }}"></div></div></fieldset>
+<fieldset><legend>Verification and condition</legend><div class="form">
+<div class="field"><label class="req" for="verification">Physical verification</label><select id="verification" name="verification" required>{{ lopts(verifs, form.get('verification',''), 'Select…') }}</select></div>
+<div class="field"><label class="req" for="condition">Condition rating</label><select id="condition" name="condition" required>{{ lopts(conds, form.get('condition',''), 'Select…') }}</select></div>
+<div class="field"><label for="priority">Priority</label><select id="priority" name="priority">{{ lopts(priorities, form.get('priority','Low'), None) }}</select></div>
+<div class="field"><label for="found_location_id">Found at a different location?</label><select id="found_location_id" name="found_location_id">{{ opts(m.locations, '', label='label', blank='Same as register') }}</select><small>Choosing one records a transfer automatically.</small></div></div></fieldset>
+<fieldset><legend>Findings</legend><div class="form">
+{% for k,l in [('physical_condition','Physical condition'),('functional_condition','Functional condition'),('observed_issues','Observed issues'),('defects','Defects'),('missing_parts','Missing parts'),('recommendations','Recommendations'),('corrective_actions','Corrective actions required')] %}
+<div class="field"><label for="{{k}}">{{ l }}</label><textarea id="{{k}}" name="{{k}}">{{ form.get(k,'') }}</textarea></div>{% endfor %}
+<div class="field full"><label for="files">Evidence (photos, documents)</label><input id="files" type="file" name="files" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"></div></div></fieldset>
+<div class="actions"><button class="btn">File inspection report</button><a class="btn alt" href="{{ url_for('workflow.inspections') }}">Cancel</a></div></form>{% endblock %}

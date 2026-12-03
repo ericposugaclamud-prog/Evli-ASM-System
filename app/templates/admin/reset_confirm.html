@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Confirm reset - {% endblock %}{% block body %}
+<div class="head"><div><h1>Are you sure you want to reset the system?</h1><p>{{ 'Full factory reset' if f.mode == 'full' else 'Clear inventory data' }}. Nothing has been deleted yet.</p></div></div>
+<div class="grid g2">
+<section class="card dangercard"><h2>Will be permanently removed</h2><dl class="kv">{% for label, n in pv.remove %}<dt>{{ label }}</dt><dd><b>{{ n }}</b></dd>{% endfor %}</dl></section>
+<section class="card"><h2>Will be kept</h2><dl class="kv">{% for label, n in pv.keep %}<dt>{{ label }}</dt><dd>{{ n }}</dd>{% endfor %}</dl>
+<p class="small muted">Asset numbering {{ 'continues where it stopped' if f.kn else 'restarts at 000001' }}. A full backup is saved automatically before anything is deleted; if it cannot be made, nothing is deleted.</p></section></div>
+<form method="post" action="{{ url_for('admin.reset_confirm') }}" class="card dangercard" style="margin-top:1rem" autocomplete="off" data-confirm="Last chance: erase the data now? This cannot be undone from the system.">{{ csrf() }}
+<input type="hidden" name="token" value="{{ f.t }}">
+<h2>2. Confirm it is you</h2>
+<div class="field"><label for="rp">Re-enter your password</label><input id="rp" type="password" name="password" autocomplete="current-password" required></div>
+<div class="field"><label for="rph">Type <b>{{ phrase }}</b> to confirm</label><input id="rph" name="phrase" autocomplete="off" required placeholder="{{ phrase }}"></div>
+<div class="field"><label><input type="checkbox" name="sure" value="1" required> Yes, I am sure. Reset the system now.</label></div>
+<button class="btn danger">Yes, erase the data and reset</button> <a class="btn alt" href="{{ url_for('admin.reset_start') }}">No, go back</a>
+<p class="small muted">This confirmation expires in 10 minutes. {{ 3 - f.tries }} password attempt(s) left.</p>
+</form>{% endblock %}

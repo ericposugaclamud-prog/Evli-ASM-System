@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}{{ a.ref_no }} - {% endblock %}{% block body %}
+<div class="head"><div><h1>{{ a.ref_no }}: {{ a.title }}</h1><p>{{ kinds.get(a.kind, a.kind) }} &middot; <span class="badge {{ {'Pending':'b-warn','Approved':'b-ok','Rejected':'b-bad'}.get(a.status,'') }}">{{ a.status }}</span></p></div><a class="btn alt" href="{{ url_for('approvals.listing') }}">Back</a></div>
+<div class="card" style="max-width:760px"><dl class="kv"><dt>What</dt><dd>{{ a.summary }}</dd><dt>Requested by</dt><dd>{{ a.requested_by }} on {{ a.requested_at }}</dd>
+{% if p.reason %}<dt>Reason</dt><dd>{{ p.reason }}</dd>{% endif %}{% if p.remarks %}<dt>Remarks</dt><dd>{{ p.remarks }}</dd>{% endif %}
+{% if a.decided_by %}<dt>{{ a.status }} by</dt><dd>{{ a.decided_by }} on {{ a.decided_at }}{% if a.decision_note %}<br><span class="muted">{{ a.decision_note }}</span>{% endif %}</dd>{% endif %}
+{% if a.entity_type=='asset' %}<dt>Asset</dt><dd><a href="{{ url_for('assets.detail', key=a.entity_id) }}">Open the asset record</a></dd>{% endif %}</dl>
+{% if a.status=='Pending' %}{% if decidable %}<form method="post" action="{{ url_for('approvals.decide', aid=a.id) }}" class="stack">{{ csrf() }}<div class="field"><label for="note">Note (required if you reject)</label><textarea id="note" name="note" rows="2" maxlength="500"></textarea></div>
+<div class="actions"><button class="btn" name="decision" value="approve" data-confirm="Approve and apply this change now?">Approve</button><button class="btn danger" name="decision" value="reject">Reject</button></div></form>
+{% elif mine %}<p class="flash warn">You made this request, so a different authorised person must approve it.</p><form method="post" action="{{ url_for('approvals.cancel', aid=a.id) }}">{{ csrf() }}<button class="btn alt" data-confirm="Withdraw this request?">Withdraw request</button></form>
+{% else %}<p class="muted">You can view this request but you are not able to decide it.</p>{% endif %}{% endif %}</div>{% endblock %}

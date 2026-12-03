@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, lopts, csrf %}{% block title %}Asset tags - {% endblock %}{% block body %}
+<div class="head"><div><h1>Asset tags</h1><p>Filter, select assets, choose a layout, then preview, print or export images.</p></div></div>
+<form method="get" class="card"><div class="filters"><div class="field" style="grid-column:span 2"><label for="q">Search</label><input id="q" name="q" value="{{ args.get('q','') }}"></div>
+<div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id">{{ opts(m.categories, args.get('category_id',''), blank='Any') }}</select></div>
+<div class="field"><label for="location_id">Location</label><select id="location_id" name="location_id">{{ opts(m.locations, args.get('location_id',''), label='label', blank='Any') }}</select></div>
+<div class="field"><label for="department_id">Department</label><select id="department_id" name="department_id">{{ opts(m.departments, args.get('department_id',''), blank='Any') }}</select></div>
+<div class="field"><label for="condition">Condition</label><select id="condition" name="condition">{{ lopts(conditions, args.get('condition',''), 'Any') }}</select></div>
+<div class="field"><label for="acquired_from">Acquired from</label><input id="acquired_from" type="date" name="acquired_from" value="{{ args.get('acquired_from','') }}"></div>
+<div class="field"><label for="acquired_to">Acquired to</label><input id="acquired_to" type="date" name="acquired_to" value="{{ args.get('acquired_to','') }}"></div>
+<div class="field actions"><button class="btn">Filter</button></div></div></form>
+<form method="post" action="{{ url_for('assets.tags_export') }}" id="tagform">{{ csrf() }}<input type="hidden" name="opts" value="1">
+{% for k,v in qs.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<fieldset><legend>Selection</legend><label><input type="checkbox" name="select" value="all_filtered"> Select <b>all {{ total }}</b> assets matching the filter above (not only the {{ rows|length }} shown)</label></fieldset>
+<fieldset><legend>Details printed on the tag</legend><p class="small">The Asset ID and QR code are always printed. Tick the details to add; they print in this order and the text shrinks a little to fit. Assets with no value for a detail simply skip that line. Your usual choice can be saved under Settings.</p>
+<input type="hidden" name="fields_sent" value="1">
+<div class="form">{% for g, items in field_groups %}<div class="field"><b>{{ g }}</b>{% for k, label, pl, ml in items %}<label><input class="tagf" type="checkbox" name="f" value="{{ k }}" {{ 'checked' if k in chosen }}> {{ label }}</label>{% endfor %}</div>{% endfor %}
+<div class="field"><label for="note">Extra line (same text on every tag)</label><input id="note" name="note" maxlength="{{ note_max }}" value="{{ st.get('tag_note','') }}" placeholder="e.g. Property of EVLI - do not remove"><small>Optional, up to {{ note_max }} characters. Printed in bold under the details.</small></div>
+<div class="field"><label><input type="checkbox" data-select-all=".tagf"> Tick / untick all details</label></div></div></fieldset>
+<fieldset><legend>Tag layout and output</legend><div class="form">
+<div class="field"><label for="preset">Label sheet</label><select id="preset" name="preset">{% for k,p in presets.items() %}<option value="{{ k }}">{{ p.label }}</option>{% endfor %}</select><small>Standard sheets use their published layout; do a test print on plain paper and use the alignment fields to fine-tune.</small></div>
+<div class="field"><label for="paper">Paper (default / custom layouts)</label><select id="paper" name="paper">{% for p in papers %}<option>{{ p }}</option>{% endfor %}</select></div>
+<div class="field"><label for="w">Tag width (mm)</label><input id="w" name="w" inputmode="decimal" value="{{ st.tag_width_mm }}"></div>
+<div class="field"><label for="h">Tag height (mm)</label><input id="h" name="h" inputmode="decimal" value="{{ st.tag_height_mm }}"></div>
+<div class="field"><label for="dpi">Image resolution (DPI)</label><select id="dpi" name="dpi">{% for v in [150,203,300,600] %}<option {{ 'selected' if st.tag_dpi==v|string }}>{{ v }}</option>{% endfor %}</select></div>
+<div class="field"><label for="cols">Tags across (custom)</label><input id="cols" name="cols" inputmode="numeric" placeholder="auto"></div>
+<div class="field"><label for="rows">Tags down (custom)</label><input id="rows" name="rows" inputmode="numeric" placeholder="auto"></div>
+<div class="field"><label for="left">Left margin mm (custom)</label><input id="left" name="left" inputmode="decimal"></div>
+<div class="field"><label for="top">Top margin mm (custom)</label><input id="top" name="top" inputmode="decimal"></div>
+<div class="field"><label for="gx">Horizontal gap mm (custom)</label><input id="gx" name="gx" inputmode="decimal"></div>
+<div class="field"><label for="gy">Vertical gap mm (custom)</label><input id="gy" name="gy" inputmode="decimal"></div>
+<div class="field"><label for="ox">Alignment: shift right (mm, negative = left)</label><input id="ox" name="ox" inputmode="decimal" value="0"></div>
+<div class="field"><label for="oy">Alignment: shift down (mm, negative = up)</label><input id="oy" name="oy" inputmode="decimal" value="0"></div>
+<div class="field"><label><input type="checkbox" name="logo" value="1" {{ 'checked' if st.tag_show_logo=='1' }}> Company logo at bottom-left</label><label>Logo size <select name="logo_size" aria-label="Logo size on the tag">{% for k,l in [('s','Small'),('m','Medium'),('l','Large')] %}<option value="{{ k }}" {{ 'selected' if st.get('tag_logo_size','m')==k }}>{{ l }}</option>{% endfor %}</select></label><label><input type="checkbox" name="guides" value="1" checked> Cut guides on PDF</label></div></div></fieldset>
+<div class="actions" style="margin:.6rem 0"><button class="btn" name="fmt" value="preview">Preview</button><button class="btn alt" name="fmt" value="pdf">PDF</button><button class="btn alt" name="fmt" value="png">ZIP of PNG images</button><button class="btn alt" name="fmt" value="jpg">ZIP of JPG images</button></div>
+<div class="tablewrap"><table><caption class="sr">Assets to select</caption><thead><tr><th scope="col"><input type="checkbox" data-select-all=".pick" aria-label="Select all shown"></th><th scope="col">Asset ID</th><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Single tag</th></tr></thead><tbody>
+{% for a in rows %}<tr><td><input class="pick" type="checkbox" name="ids" value="{{ a.asset_id }}" aria-label="Select {{ a.asset_id }}"></td><td>{{ a.asset_id }}</td><td>{{ a.name }}</td><td>{{ a.location|nz }}</td><td class="small"><a href="{{ url_for('assets.tag_single', key=a.asset_id, fmt='png', dl=1) }}">PNG</a> &middot; <a href="{{ url_for('assets.tag_single', key=a.asset_id, fmt='jpg', dl=1) }}">JPG</a></td></tr>{% else %}<tr><td colspan="5" class="empty">No assets match.</td></tr>{% endfor %}</tbody></table></div></form>{% endblock %}

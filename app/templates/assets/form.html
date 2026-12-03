@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% from '_macros.html' import opts, lopts, csrf %}{% block title %}{{ 'Register asset' if mode=='new' else 'Edit asset' }} - {% endblock %}{% block body %}
+<div class="head"><div><h1>{{ 'Register asset' if mode=='new' else 'Edit ' ~ asset.asset_id }}</h1>
+<p>{% if mode=='new' %}A unique Asset ID and QR code are generated automatically when you save.{% else %}To change who holds an asset or where it is, use <a href="{{ url_for('workflow.assignment_new', asset=asset.asset_id) }}">Assign</a> or <a href="{{ url_for('workflow.transfer_new', asset=asset.asset_id) }}">Transfer</a> so history is kept.{% endif %}</p></div></div>
+<form method="post" enctype="multipart/form-data">{{ csrf() }}
+<fieldset><legend>Identification</legend><div class="form">
+<div class="field full"><label class="req" for="name">Asset name</label><input id="name" name="name" value="{{ a.name|nz }}" required maxlength="200"></div>
+<div class="field"><label for="property_no">Property number</label><input id="property_no" name="property_no" value="{{ (a.property_no if mode=='edit' else a.property_no)|nz }}" placeholder="{{ 'Leave blank to use the Asset ID' if mode=='new' }}" maxlength="60"></div>
+<div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id">{{ opts(m.categories, a.category_id, blank='Select…') }}</select></div>
+<div class="field"><label for="subcategory">Subcategory</label><input id="subcategory" name="subcategory" value="{{ a.subcategory|nz }}"></div>
+<div class="field"><label for="brand">Brand</label><input id="brand" name="brand" value="{{ a.brand|nz }}"></div>
+<div class="field"><label for="model">Model</label><input id="model" name="model" value="{{ a.model|nz }}"></div>
+<div class="field"><label for="serial_no">Serial number</label><input id="serial_no" name="serial_no" value="{{ a.serial_no|nz }}"></div>
+<div class="field full"><label for="description">Description</label><textarea id="description" name="description">{{ a.description|nz }}</textarea></div></div></fieldset>
+<fieldset id="specs" data-computers="{{ computer_ids|join(',') }}"{% if not (a.category_id and (a.category_id|int in computer_ids)) %} hidden{% endif %}><legend>Computer specifications (Laptop / Desktop)</legend>
+<p class="small muted" style="margin-top:0">The computer's <b>model</b> is the Model field under Identification. Fill in the rest here.</p><div class="form">
+<div class="field"><label for="os_version">OS version</label><input id="os_version" name="os_version" value="{{ a.os_version|nz }}" maxlength="120" placeholder="e.g. Windows 11 Pro 23H2"></div>
+<div class="field"><label for="cpu">CPU</label><input id="cpu" name="cpu" value="{{ a.cpu|nz }}" maxlength="120" placeholder="e.g. Intel Core i5-1235U"></div>
+<div class="field"><label for="ram">RAM</label><input id="ram" name="ram" value="{{ a.ram|nz }}" maxlength="120" placeholder="e.g. 16 GB DDR4"></div>
+<div class="field"><label for="rom">ROM (storage size)</label><input id="rom" name="rom" value="{{ a.rom|nz }}" maxlength="120" placeholder="e.g. 512 GB"></div>
+<div class="field"><label for="rom_type">ROM type</label><select id="rom_type" name="rom_type">{{ lopts(rom_types, a.rom_type, 'Select…') }}</select></div></div></fieldset>
+<fieldset><legend>Acquisition</legend><div class="form">
+<div class="field"><label for="acquisition_date">Acquisition date</label><input id="acquisition_date" type="date" name="acquisition_date" value="{{ a.acquisition_date|nz }}"></div>
+<div class="field"><label for="purchase_date">Purchase date</label><input id="purchase_date" type="date" name="purchase_date" value="{{ a.purchase_date|nz }}"></div>
+<div class="field"><label for="supplier">Supplier / vendor</label><input id="supplier" name="supplier" value="{{ a.supplier|nz }}"></div>
+<div class="field"><label for="purchase_cost">Purchase cost (PHP)</label><input id="purchase_cost" name="purchase_cost" inputmode="decimal" value="{{ a.purchase_cost|nz }}"></div>
+<div class="field"><label for="acquisition_cost">Acquisition cost (PHP)</label><input id="acquisition_cost" name="acquisition_cost" inputmode="decimal" value="{{ a.acquisition_cost|nz }}"></div>
+<div class="field"><label for="invoice_no">Invoice / reference no.</label><input id="invoice_no" name="invoice_no" value="{{ a.invoice_no|nz }}"></div>
+<div class="field"><label for="warranty_expiry">Warranty expiration</label><input id="warranty_expiry" type="date" name="warranty_expiry" value="{{ a.warranty_expiry|nz }}"></div></div></fieldset>
+{% if mode=='new' %}<fieldset><legend>Accountability and location</legend><div class="form">
+<div class="field"><label for="employee_id">Accountable person</label><select id="employee_id" name="employee_id">{{ opts(m.employees, a.employee_id, label='full_name', blank='None') }}</select></div>
+<div class="field"><label for="custodian">Custodian</label><input id="custodian" name="custodian" value="{{ a.custodian|nz }}"></div>
+<div class="field"><label for="department_id">Department / office</label><select id="department_id" name="department_id">{{ opts(m.departments, a.department_id, blank='Select…') }}</select></div>
+<div class="field"><label for="assigned_date">Assigned date</label><input id="assigned_date" type="date" name="assigned_date" value="{{ a.assigned_date|nz }}"></div>
+<div class="field"><label for="location_id">Property / building / floor / room</label><select id="location_id" name="location_id">{{ opts(m.locations, a.location_id, label='label', blank='Select…') }}</select></div>
+<div class="field"><label for="current_location">Current location notes</label><input id="current_location" name="current_location" value="{{ a.current_location|nz }}" placeholder="e.g. second shelf, near window"></div></div></fieldset>
+{% else %}<fieldset><legend>Accountability and location (read-only here)</legend><dl class="kv"><dt>Accountable</dt><dd>{{ asset.accountable or '-' }}</dd><dt>Department</dt><dd>{{ asset.department or '-' }}</dd><dt>Location</dt><dd>{{ asset.location or '-' }}</dd></dl>
+<div class="form" style="margin-top:.6rem"><div class="field"><label for="custodian">Custodian</label><input id="custodian" name="custodian" value="{{ a.custodian|nz }}"></div><div class="field"><label for="current_location">Current location notes</label><input id="current_location" name="current_location" value="{{ a.current_location|nz }}"></div></div></fieldset>{% endif %}
+<fieldset><legend>Condition and status</legend><div class="form">
+<div class="field"><label for="condition">Condition</label><select id="condition" name="condition">{{ lopts(conditions, a.condition, None) }}</select></div>
+<div class="field"><label for="status">Status</label><select id="status" name="status">{{ lopts(statuses, a.status, None) }}</select>{% if mode=='edit' %}<small>Changing status here is recorded in the audit trail.</small>{% endif %}</div>
+<div class="field full"><label for="remarks">Remarks</label><textarea id="remarks" name="remarks">{{ a.remarks|nz }}</textarea></div>
+<div class="field full"><label for="files">Photos and documents</label><input id="files" type="file" name="files" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"><small>Images, PDF, Word, Excel, text &middot; up to 10 MB each.</small></div></div></fieldset>
+<div class="actions"><button class="btn">{{ 'Register asset' if mode=='new' else 'Save changes' }}</button><a class="btn alt" href="{{ url_for('assets.detail', key=asset.asset_id) if mode=='edit' else url_for('assets.listing') }}">Cancel</a></div></form>{% endblock %}{% block scripts %}<script nonce="{{ csp_nonce }}">
+(function(){var cat=document.getElementById('category_id'),box=document.getElementById('specs');if(!cat||!box)return;
+var ids=(box.dataset.computers||'').split(',').filter(Boolean);
+function sync(){box.hidden=ids.indexOf(cat.value)<0;}
+cat.addEventListener('change',sync);sync();})();
+</script>{% endblock %}

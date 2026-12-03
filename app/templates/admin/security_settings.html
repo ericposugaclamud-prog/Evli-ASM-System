@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Security settings - {% endblock %}{% block body %}
+<div class="head"><div><h1>Security settings</h1><p>Sign-in protection, approvals, room audit access and backups. Every change is recorded in the audit trail and the Security centre.</p></div><a class="btn alt" href="{{ url_for('secadmin.dashboard') }}">Security centre</a></div>
+<form method="post" class="stack">{{ csrf() }}
+<section class="card" aria-labelledby="h-a"><h2 id="h-a">Sign-in and passwords</h2>
+{% for key,label,kind,lo,hi,help in fields[:5] %}<div class="field">{% if kind=='bool' %}<label><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if cur[key]=='1' }}> {{ label }}</label>{% else %}<label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" type="number" min="{{ lo }}" max="{{ hi }}" value="{{ cur[key] }}" required style="max-width:9rem">{% endif %}{% if help %}<p class="help small">{{ help }}</p>{% endif %}</div>{% endfor %}</section>
+<section class="card" aria-labelledby="h-b"><h2 id="h-b">Approvals (two-person rule)</h2>
+{% for key,label,kind,lo,hi,help in fields[5:7] %}<div class="field"><label><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if cur[key]=='1' }}> {{ label }}</label>{% if help %}<p class="help small">{{ help }}</p>{% endif %}</div>{% endfor %}
+<p class="help small">Disposal requests always need a second person. This cannot be turned off.</p></section>
+<section class="card" aria-labelledby="h-c"><h2 id="h-c">Room audit access</h2><p class="small muted">People in these departments may view and inspect the equipment in <b>every</b> room (never edit it). Other users see only their own department's equipment.</p>
+<fieldset class="checks"><legend class="sr">Departments allowed to audit every room</legend>{% for dp in depts %}<label class="themeopt"><input type="checkbox" name="room_audit_departments" value="{{ dp.id }}" {{ 'checked' if dp.id|string in sel_d }}> {{ dp.name }}</label>{% endfor %}</fieldset></section>
+<section class="card" aria-labelledby="h-d"><h2 id="h-d">Backups and recovery</h2>
+{% for key,label,kind,lo,hi,help in fields[7:11] %}<div class="field"><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" type="number" min="{{ lo }}" max="{{ hi }}" value="{{ cur[key] }}" required style="max-width:9rem">{% if help %}<p class="help small">{{ help }}</p>{% endif %}</div>{% endfor %}</section>
+<section class="card" aria-labelledby="h-e"><h2 id="h-e">Data quality</h2>
+{% for key,label,kind,lo,hi,help in fields[11:] %}<div class="field"><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" type="number" min="{{ lo }}" max="{{ hi }}" value="{{ cur[key] }}" required style="max-width:12rem"><p class="help small">{{ help }}</p></div>{% endfor %}
+{% if cats %}<fieldset class="checks"><legend>Categories that always need a photo</legend>{% for c in cats %}<label class="themeopt"><input type="checkbox" name="dq_photo_categories" value="{{ c.id }}" {{ 'checked' if c.id|string in sel_c }}> {{ c.name }}</label>{% endfor %}</fieldset>{% endif %}</section>
+<div class="actions"><button class="btn">Save settings</button></div></form>{% endblock %}

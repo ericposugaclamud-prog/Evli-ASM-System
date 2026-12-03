@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_macros.html' import pager, badge, lopts %}{% block title %}Inspections - {% endblock %}{% block body %}
+<div class="head"><div><h1>Inspections</h1><p>{{ total }} report{{ '' if total==1 else 's' }}. <a href="{{ url_for('assets.listing', inspection='pending') }}">{{ pending }} asset{{ '' if pending==1 else 's' }} pending inspection</a>.</p></div>{% if can('inspect') %}<a class="btn" href="{{ url_for('workflow.inspection_new') }}">New inspection</a>{% endif %}</div>
+<form class="card"><div class="filters"><div class="field"><label for="f1_q">Search</label><input id="f1_q" name="q" value="{{ args.get('q','') }}"></div>
+<div class="field"><label for="f2_verification">Result</label><select id="f2_verification" name="verification">{{ lopts(verifs, args.get('verification',''), 'Any') }}</select></div>
+<div class="field"><label for="f3_condition">Condition</label><select id="f3_condition" name="condition">{{ lopts(conds, args.get('condition',''), 'Any') }}</select></div>
+<div class="field"><label for="f4_priority">Priority</label><select id="f4_priority" name="priority">{{ lopts(priorities, args.get('priority',''), 'Any') }}</select></div>
+<div class="field"><label for="f5_date_from">From</label><input id="f5_date_from" type="date" name="date_from" value="{{ args.get('date_from','') }}"></div><div class="field"><label for="f6_date_to">To</label><input id="f6_date_to" type="date" name="date_to" value="{{ args.get('date_to','') }}"></div>
+<div class="field"><button class="btn">Filter</button></div></div></form>
+<div class="tablewrap"><table><thead><tr><th>Report</th><th>Date</th><th>Asset</th><th>Inspector</th><th>Result</th><th>Condition</th><th>Priority</th></tr></thead><tbody>
+{% for i in rows %}<tr><td><a href="{{ url_for('workflow.inspection_detail', iid=i.id) }}"><b>{{ i.report_no }}</b></a></td><td>{{ i.inspection_date }}</td><td><a href="{{ url_for('assets.detail', key=i.code) }}">{{ i.code }}</a><br><span class="small muted">{{ i.aname }}</span></td><td>{{ i.inspector_name }}</td><td>{{ badge(i.verification) }}</td><td>{{ badge(i.condition) }}</td><td>{{ badge(i.priority) }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No inspections found.</td></tr>{% endfor %}</tbody></table></div>{{ pager(page,pages,'workflow.inspections',{}) }}{% endblock %}

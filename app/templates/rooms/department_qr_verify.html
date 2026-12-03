@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}Department QR verification - {% endblock %}{% block body %}
+<div class="head"><div><h1>Department QR verification</h1><p>{{ dept.name }} · Scan-only verification. No department, room, employee, or location is changed by scanning.</p></div><a class="btn alt" href="{{ url_for('admin.masters',kind='departments') }}">Back to departments</a></div>
+{% if not session_row %}
+<section class="card" style="max-width:620px"><h2>Start department verification</h2><form method="post">{{ csrf() }}<div class="field"><label for="inspector_name">Inspector</label><input id="inspector_name" name="inspector_name" value="{{ user.full_name }}" required></div><div class="field"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div><button class="btn">Start verification</button></form></section>
+{% else %}
+<div class="grid g3"><div class="card"><div class="muted small">Expected assets</div><h2>{{ expected|length }}</h2></div><div class="card"><div class="muted small">Verified</div><h2 id="verified">{{ counts['Verified'] }}</h2></div><div class="card"><div class="muted small">Unexpected</div><h2 id="unexpected">{{ counts['Unexpected'] }}</h2></div></div>
+{% if session_row.status=='Open' %}
+<section class="card" style="max-width:760px"><h2>Continuous scanning</h2><p class="small muted">Scan department assets using a mobile camera, desktop webcam, or USB/Bluetooth scanner. Duplicate scans are ignored.</p>
+<form id="scan-form" class="scanbox"><input id="scan-code" autocomplete="off" placeholder="Scan QR / enter asset ID"><button class="btn">Add scan</button></form>
+<div class="actions"><button type="button" class="btn alt" id="camera-start">Start camera</button><button type="button" class="btn alt" id="camera-stop" hidden>Stop camera</button><button type="button" class="btn alt" id="torch" hidden>Flashlight</button></div>
+<video id="camera" playsinline muted style="display:none;width:100%;max-height:320px;margin-top:1rem;background:#111"></video>
+<div class="field" style="margin-top:.7rem">
+<label for="qr-photo">Scan QR using phone camera (HTTP photo mode)</label>
+<input id="qr-photo" type="file" accept="image/*" capture="environment">
+<p class="small muted">On HTTP, take a photo of the QR tag or select an image. The QR is decoded in this browser, then checked against this verification session.</p>
+</div>
+<p id="scan-status" role="status" aria-live="polite" class="small"></p>
+<form method="post" action="{{ url_for('rooms.department_qr_verify_finish',sid=session_row.id) }}">{{ csrf() }}<div class="field"><label for="finish-notes">Completion notes</label><textarea id="finish-notes" name="notes"></textarea></div><button class="btn" data-confirm="Complete this department verification session?">Complete verification</button></form></section>
+{% else %}<div class="card"><b>Session completed</b><p class="small">{{ session_row.closed_at }}</p></div>{% endif %}
+<div class="card"><h2>Scanned assets</h2><div class="tablewrap"><table><thead><tr><th>Asset ID</th><th>Asset</th><th>Result</th><th>Scanned by</th><th>Time</th></tr></thead><tbody id="scan-rows">{% for x in scans %}<tr><td>{{ x.code }}</td><td>{{ x.name }}</td><td>{{ x.result }}</td><td>{{ x.scanned_by }}</td><td>{{ x.scanned_at }}</td></tr>{% else %}<tr><td colspan="5">No scans yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><h2>Expected assets not scanned (<span id="missing-count">{{ missing|length }}</span>)</h2><div class="tablewrap"><table><thead><tr><th>Asset ID</th><th>Asset</th></tr></thead><tbody>{% for a in missing %}<tr id="missing-asset-{{ a.id }}"><td>{{ a.asset_id }}</td><td>{{ a.name }}</td></tr>{% else %}<tr><td colspan="2">All expected assets scanned.</td></tr>{% endfor %}</tbody></table></div></div>
+<script src="{{ url_for('static', filename='js/qrdecode.js') }}"></script><script src="{{ url_for('static', filename='js/qrscan.js') }}"></script><script nonce="{{ csp_nonce }}">
+(function(){const form=document.getElementById('scan-form');if(!form)return;const input=document.getElementById('scan-code'),status=document.getElementById('scan-status'),rows=document.getElementById('scan-rows'),csrf={{ csrf_token()|tojson }};let busy=false,stream=null,track=null,stopped=true,detector=null,last='',lastAt=0,torchOn=false;
+function add(code){if(busy||!code.trim())return;busy=true;status.textContent='Checking '+code+'…';fetch({{ url_for('rooms.department_qr_verify_scan',sid=session_row.id)|tojson }},{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({code:code.trim()})}).then(async r=>{let j=await r.json();if(!r.ok)throw new Error(j.error||'Scan failed');return j;}).then(j=>{status.textContent=j.message;if(j.duplicate)return;const tr=document.createElement('tr');[j.asset_id,j.name,j.result,{{ user.username|tojson }},new Date().toLocaleTimeString()].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});rows.prepend(tr);const missing=document.getElementById('missing-asset-'+j.asset_row_id);if(missing){missing.remove();document.getElementById('missing-count').textContent=String(Math.max(0,Number(document.getElementById('missing-count').textContent)-1));}const id=j.result==='Verified'?'verified':'unexpected';document.getElementById(id).textContent=String(Number(document.getElementById(id).textContent)+1);}).catch(e=>status.textContent=e.message).finally(()=>{busy=false;input.value='';input.focus();});}
+form.addEventListener('submit',e=>{e.preventDefault();add(input.value);});
+ const photo=document.getElementById('qr-photo');
+ photo.addEventListener('change',async()=>{
+  const file=photo.files&&photo.files[0];if(!file)return;status.textContent='Reading QR image…';
+  try{
+   const decoded=await EVLIScan.decodeFile(file),result=decoded?{data:decoded}:null;
+   if(!result||!result.data)throw new Error('No QR found. Retake the photo closer, in good light, with the tag flat.');
+   status.textContent='QR decoded. Verifying asset…';add(result.data);
+  }catch(e){status.textContent=e.message||'Unable to decode image.';}finally{photo.value='';}
+ });
+document.getElementById('camera-start').addEventListener('click',async()=>{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status.textContent='Live camera is blocked on ordinary HTTP by this browser. Use QR photo capture, an external scanner, or manual entry.';return;}try{detector=EVLIScan.detector();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=document.getElementById('camera');v.srcObject=stream;await v.play();v.style.display='block';track=stream.getVideoTracks()[0];const caps=track.getCapabilities?track.getCapabilities():{};document.getElementById('torch').hidden=!caps.torch;document.getElementById('camera-start').hidden=true;document.getElementById('camera-stop').hidden=false;stopped=false;tick();}catch(e){status.textContent='Camera could not start: '+e.message;}});
+async function tick(){if(stopped||!stream)return;try{const c=await detector.detect(document.getElementById('camera'));if(c.length){const v=c[0].rawValue,t=Date.now();if(v!==last||t-lastAt>1800){last=v;lastAt=t;add(v);}}}catch(e){status.textContent='Camera detection error. Use scanner/manual entry.';}if(!stopped)requestAnimationFrame(tick);}
+function stop(){stopped=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;document.getElementById('camera').style.display='none';document.getElementById('camera-stop').hidden=true;document.getElementById('camera-start').hidden=false;document.getElementById('torch').hidden=true;}
+document.getElementById('camera-stop').addEventListener('click',stop);document.getElementById('torch').addEventListener('click',async()=>{try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});status.textContent=torchOn?'Flashlight on':'Flashlight off';}catch(e){status.textContent='Flashlight not supported.';}});input.focus();})();
+</script>
+{% endif %}{% endblock %}

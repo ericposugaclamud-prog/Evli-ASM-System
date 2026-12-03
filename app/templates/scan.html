@@ -1,0 +1,53 @@
+{% extends 'base.html' %}{% block title %}Unified QR scanner - {% endblock %}{% block body %}
+<div class="head"><div><h1>Unified asset QR scanner</h1><p>Scan existing EVLI tags, enter an Asset ID, or use a USB, Bluetooth, handheld scanner, mobile camera, or desktop webcam.</p></div></div>
+<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(260px,.75fr);align-items:start">
+<section class="card"><h2>Scan assets</h2><form id="f" class="scanbox"><input id="code" name="code" placeholder="Asset ID or scanned QR content" autofocus autocomplete="off" aria-label="Asset code"><button class="btn">Add to scan list</button></form>
+<label class="small" style="display:flex;align-items:center;gap:.5rem;margin-top:.7rem"><input type="checkbox" id="immediate" checked> Open the asset record immediately after a successful scan (uncheck for continuous/bulk scanning)</label>
+<div class="actions" style="margin-top:.8rem;flex-wrap:wrap"><button class="btn alt" id="cam" type="button">Start camera</button><button class="btn alt" id="camStop" type="button" hidden>Stop camera</button><select id="camera-choice" aria-label="Camera selection" hidden></select><button class="btn alt" id="torch" type="button" hidden>Flashlight</button></div>
+
+<div class="field" style="margin-top:.7rem">
+<label for="qr-photo">Scan using phone camera (HTTP-compatible photo mode)</label>
+<input id="qr-photo" type="file" accept="image/*" capture="environment">
+<p class="small muted">On HTTP, take a photo of the asset QR tag or select an existing QR image. The image is decoded in your browser; only the decoded asset code is sent to EVLI.</p>
+</div>
+<video id="v" playsinline muted style="display:none;width:100%;max-height:340px;margin-top:.8rem;background:#111;border-radius:12px"></video>
+<p id="msg" class="small" role="status" aria-live="polite"></p><p class="small muted">Live continuous camera scanning requires a supported secure connection (HTTPS/localhost). On ordinary HTTP, use the phone camera photo mode above, a USB/Bluetooth scanner, or manual entry.</p>
+</section>
+<section class="card"><div class="actions" style="justify-content:space-between"><h2>Temporary scan list</h2><span id="count" class="badge">0 assets</span></div>
+<div class="tablewrap"><table><thead><tr><th>Asset ID</th><th>Asset</th><th></th></tr></thead><tbody id="results"><tr id="empty"><td colspan="3">No assets scanned yet.</td></tr></tbody></table></div>
+<div class="actions" style="margin-top:1rem"><button class="btn" id="open-last" type="button" disabled>Open selected asset</button><button class="btn alt" id="clear" type="button" disabled>Clear list</button></div>
+</section></div>
+{% endblock %}{% block scripts %}<script src="{{ url_for('static', filename='js/qrdecode.js') }}"></script><script src="{{ url_for('static', filename='js/qrscan.js') }}"></script><script nonce="{{ csp_nonce }}">
+(function(){
+const form=document.getElementById('f'),code=document.getElementById('code'),msg=document.getElementById('msg'),rows=document.getElementById('results'),count=document.getElementById('count');
+const seen=new Set(),items=[];let selected=null,stream=null,track=null,stopped=true,detector=null,torchOn=false,last='',lastAt=0,busy=false;
+function render(){rows.innerHTML='';if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=3;td.textContent='No assets scanned yet.';tr.appendChild(td);rows.appendChild(tr);}items.forEach((a,i)=>{const tr=document.createElement('tr');tr.style.cursor='pointer';tr.addEventListener('click',()=>select(i));[a.asset_id,a.name].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});const td=document.createElement('td'),b=document.createElement('button');b.type='button';b.className='btn sm alt';b.textContent='Open';b.addEventListener('click',e=>{e.stopPropagation();location.href=a.url;});td.appendChild(b);tr.appendChild(td);if(i===selected)tr.style.background='var(--surface-2)';rows.appendChild(tr);});count.textContent=items.length+' assets';document.getElementById('open-last').disabled=selected===null;document.getElementById('clear').disabled=!items.length;}
+function select(i){selected=i;render();}
+function add(v){v=(v||'').trim();if(!v||busy)return;if(seen.has(v.toLowerCase())){msg.textContent='Duplicate scan ignored.';return;}busy=true;msg.textContent='Looking up '+v+'…';
+fetch('{{ url_for("main.api_lookup") }}?code='+encodeURIComponent(v),{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||'No matching asset or access denied.');return j;})
+.then(j=>{const key=j.asset_id.toLowerCase();if(document.getElementById('immediate').checked){location.href=j.url;return;}if(seen.has(key)){msg.textContent='Already in this scan list: '+j.asset_id;return;}seen.add(v.toLowerCase());seen.add(key);items.unshift(j);selected=0;render();msg.textContent='Added '+j.asset_id+' — '+j.name;})
+.catch(e=>{msg.textContent=e.message;}).finally(()=>{busy=false;code.value='';code.focus();});}
+
+form.addEventListener('submit',e=>{e.preventDefault();add(code.value);});
+const photo=document.getElementById('qr-photo');
+photo.addEventListener('change',async()=>{
+ const file=photo.files&&photo.files[0];if(!file)return;msg.textContent='Reading QR image…';
+ try{
+  const decoded=await EVLIScan.decodeFile(file),result=decoded?{data:decoded}:null;
+  if(!result||!result.data)throw new Error('No readable QR code found. Retake the photo closer, in good light, with the tag flat.');
+  msg.textContent='QR decoded. Looking up asset…';add(result.data);
+ }catch(e){msg.textContent=e.message||'Could not read this image.';}finally{photo.value='';}
+});
+document.getElementById('open-last').addEventListener('click',()=>{if(selected!==null)location.href=items[selected].url;});
+document.getElementById('clear').addEventListener('click',()=>{items.length=0;seen.clear();selected=null;render();msg.textContent='Temporary scan list cleared.';});
+async function stop(){stopped=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;document.getElementById('v').style.display='none';document.getElementById('camStop').hidden=true;document.getElementById('cam').hidden=false;document.getElementById('torch').hidden=true;}
+document.getElementById('cam').addEventListener('click',async()=>{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){msg.textContent='Live camera is blocked on ordinary HTTP by this browser. Use the phone camera photo mode above, an external scanner, or manual entry.';return;}try{detector=EVLIScan.detector();const choice=document.getElementById('camera-choice');const selectedId=choice.value;stream=await navigator.mediaDevices.getUserMedia({video:selectedId?{deviceId:{exact:selectedId}}:{facingMode:{ideal:'environment'}},audio:false});const video=document.getElementById('v');video.srcObject=stream;await video.play();video.style.display='block';track=stream.getVideoTracks()[0];const caps=track.getCapabilities?track.getCapabilities():{};document.getElementById('torch').hidden=!caps.torch;document.getElementById('cam').hidden=true;document.getElementById('camStop').hidden=false;stopped=false;enumerate();tick();}
+catch(e){msg.textContent='Camera could not start: '+e.message+' Use an external scanner or manual entry.';}});
+async function enumerate(){try{const ds=await navigator.mediaDevices.enumerateDevices(),cams=ds.filter(x=>x.kind==='videoinput'),sel=document.getElementById('camera-choice');if(cams.length>1){sel.innerHTML='';cams.forEach((c,i)=>{const o=document.createElement('option');o.value=c.deviceId;o.textContent=c.label||('Camera '+(i+1));sel.appendChild(o);});sel.hidden=false;}}catch(e){}}
+async function tick(){if(stopped||!stream)return;try{const found=await detector.detect(document.getElementById('v'));if(found.length){const v=found[0].rawValue,t=Date.now();if(v!==last||t-lastAt>1600){last=v;lastAt=t;add(v);}}}catch(e){msg.textContent='Camera detection failed. Try another camera or manual entry.';}if(!stopped)requestAnimationFrame(tick);}
+document.getElementById('camStop').addEventListener('click',stop);
+document.getElementById('torch').addEventListener('click',async()=>{try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});msg.textContent=torchOn?'Flashlight on':'Flashlight off';}catch(e){msg.textContent='Flashlight is not supported by this camera.';}});
+document.getElementById('camera-choice').addEventListener('change',async()=>{await stop();document.getElementById('cam').click();});
+render();
+})();
+</script>{% endblock %}

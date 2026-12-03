@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from '_macros.html' import csrf %}{% block title %}My security - {% endblock %}{% block body %}
+<div class="head"><div><h1>My security</h1><p>Where you are signed in, your recent sign-ins, and your second sign-in step.</p></div></div>
+<div class="grid2">
+<section class="card" aria-labelledby="h-mfa"><h2 id="h-mfa">Second sign-in step</h2>
+{% if user.mfa_enabled %}<p><span class="badge b-ok">Turned on</span></p>{% else %}<p><span class="badge b-warn">Not set up</span>{% if required %} Required for your role.{% endif %}</p>{% endif %}
+<a class="btn alt" href="{{ url_for('auth.mfa_setup') }}">{{ 'Manage' if user.mfa_enabled else 'Set up' }}</a>
+<h2 class="h-gap">Password</h2><p class="small muted">Last changed: {{ user.password_changed_at or 'unknown' }}</p><a class="btn alt" href="{{ url_for('auth.change_password') }}">Change password</a></section>
+<section class="card" aria-labelledby="h-sess"><h2 id="h-sess">Where you are signed in</h2>
+<div class="tablewrap"><table><thead><tr><th>Device</th><th>Address</th><th>Signed in</th><th>Last active</th><th></th></tr></thead><tbody>
+{% for s in sessions %}<tr><td>{{ device_label(s.user_agent) }}{% if s.id==current_sid %} <span class="badge b-info">This device</span>{% endif %}</td><td>{{ s.ip }}</td><td class="small">{{ s.created_at }}</td><td class="small">{{ s.last_seen }}</td>
+<td>{% if s.id!=current_sid %}<form method="post" action="{{ url_for('auth.revoke_own_session', sid=s.id) }}">{{ csrf() }}<button class="btn alt sm" data-confirm="Sign that device out?">Sign out</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No other sessions.</td></tr>{% endfor %}</tbody></table></div>
+{% if sessions|length > 1 %}<form method="post" action="{{ url_for('auth.revoke_other_sessions') }}">{{ csrf() }}<button class="btn alt" data-confirm="Sign out every other device?">Sign out all other devices</button></form>{% endif %}</section></div>
+<section class="card" aria-labelledby="h-hist"><h2 id="h-hist">Recent sign-in activity</h2><div class="tablewrap"><table><thead><tr><th>When</th><th>Event</th><th>Address</th><th>Detail</th></tr></thead><tbody>
+{% for h in history %}<tr><td class="small">{{ h.ts }}</td><td>{{ h.event_type|replace('_',' ')|capitalize }}</td><td>{{ h.ip }}</td><td class="small muted">{{ h.detail }}</td></tr>{% else %}<tr><td colspan="4" class="muted">Nothing recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">If you see a sign-in you do not recognise, change your password and tell your administrator.</p></section>{% endblock %}
